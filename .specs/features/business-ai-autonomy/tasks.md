@@ -69,7 +69,7 @@ T5 -> T6
 **Tests**: adapter type check and shared integration suite
 **Gate**: Quick
 **Done when**: Config declares manual JWT/webhook checks and deployment instructions match the adapter.
-**Status**: Pending
+**Status**: Complete. Shared integration suite 19 passed and SQL tests 8 passed; adapter types checked with the installed Supabase SDK and Deno ambient declarations. Runtime boot/deployment remains a separate activation step; no live provider, bot or production database was called.
 
 ### T5: Business chat integration
 

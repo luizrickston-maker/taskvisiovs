@@ -1,5 +1,9 @@
 project_id = "gvjvwirlgzrmmeekpyzh"
 
+# App requests validate getUser; Telegram requests validate their webhook secret.
+[functions.business-ai]
+verify_jwt = false
+
 [functions.invite-client-user]
 verify_jwt = false
 

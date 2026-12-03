@@ -11,6 +11,7 @@ CREATE TABLE public.business_ai_runs (
   response text,
   created_at timestamptz NOT NULL DEFAULT now(),
   finished_at timestamptz,
+  telegram_delivered_at timestamptz,
   UNIQUE (workspace_id, actor_id, request_key)
 );
 CREATE UNIQUE INDEX business_ai_single_running ON public.business_ai_runs(workspace_id, actor_id) WHERE status = 'running';
