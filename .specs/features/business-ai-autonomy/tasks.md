@@ -124,3 +124,7 @@ T1 none; T2 T1; T3 T2; T4 T3; T5 T4 (previous phase); T6 T5. Matches.
 ## Test Co-location Validation
 
 Every server behavior has unit/integration coverage; SQL is covered on local PostgreSQL; channel UI has component tests. No test is deferred to another task.
+
+## Independent Review Fix
+
+The independent reviewer found an indirect-reference workspace gap for a manager belonging to two workspaces. The executor now resolves the parent workspace for process children and pricing details and rejects unknown unscoped targets. A regression asserts both the exact refusal and zero persisted cross-workspace tasks. Full local database gate: 96 passed. Existing assertions were not weakened.

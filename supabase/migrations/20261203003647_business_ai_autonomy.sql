@@ -104,6 +104,7 @@ DECLARE
  v_result jsonb;
  v_record jsonb;
  v_target jsonb;
+ v_parent_scope boolean;
  v_fk record;
  v_limit integer := LEAST(GREATEST(COALESCE((p_command->>'limit')::integer,25),1),100);
  v_offset integer := LEAST(GREATEST(COALESCE((p_command->>'offset')::integer,0),0),10000);
@@ -207,7 +208,25 @@ BEGIN
                IF v_target IS NULL THEN RAISE EXCEPTION 'Referenced record not accessible'; END IF;
                IF v_target ? 'workspace_id' THEN
                  IF v_target->>'workspace_id' IS DISTINCT FROM v_run.workspace_id::text THEN RAISE EXCEPTION 'Reference outside workspace'; END IF;
-               ELSIF v_target ? 'user_id' AND v_target->>'user_id' IS DISTINCT FROM auth.uid()::text THEN RAISE EXCEPTION 'Reference outside user scope'; END IF;
+               ELSIF v_target ? 'user_id' THEN
+                 IF v_target->>'user_id' IS DISTINCT FROM auth.uid()::text THEN RAISE EXCEPTION 'Reference outside user scope'; END IF;
+               ELSE
+                 -- RLS can expose several workspaces to the same manager. A
+                 -- child without workspace_id still belongs to its parent.
+                 v_parent_scope:=false;
+                 IF v_fk.ref_table IN ('process_steps','process_connections') THEN
+                   SELECT EXISTS(SELECT 1 FROM public.business_processes p WHERE p.id=(v_target->>'process_id')::uuid AND p.workspace_id=v_run.workspace_id) INTO v_parent_scope;
+                 ELSIF v_fk.ref_table='process_instance_steps' THEN
+                   SELECT EXISTS(SELECT 1 FROM public.process_instances p WHERE p.id=(v_target->>'process_instance_id')::uuid AND p.workspace_id=v_run.workspace_id) INTO v_parent_scope;
+                 ELSIF v_fk.ref_table='service_pricing_details' THEN
+                   SELECT EXISTS(SELECT 1 FROM public.services p WHERE p.id=(v_target->>'service_id')::uuid AND p.workspace_id=v_run.workspace_id) INTO v_parent_scope;
+                 ELSIF v_fk.ref_table='product_pricing_details' THEN
+                   SELECT EXISTS(SELECT 1 FROM public.products p WHERE p.id=(v_target->>'product_id')::uuid AND p.user_id=auth.uid()) INTO v_parent_scope;
+                 ELSIF v_fk.ref_table='pricing_models' THEN
+                   v_parent_scope:=true;
+                 END IF;
+                 IF NOT v_parent_scope THEN RAISE EXCEPTION 'Indirect reference outside workspace'; END IF;
+               END IF;
              ELSE RAISE EXCEPTION 'Unsupported reference'; END IF;
            END LOOP;
          END IF;

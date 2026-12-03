@@ -147,4 +147,15 @@ describe('business AI database authorization', () => {
    expect((await db.query('SELECT status FROM process_instance_steps WHERE process_instance_id=$1',[result.instance_id])).rows[0].status).toBe('pending');
    expect((await db.query('SELECT assigned_to FROM project_tasks WHERE project_id=$1',[project.record.id])).rows[0].assigned_to).toBe(actor);
  });
+ it('AUTO-02 rejects indirect references even when the actor administers both workspaces',async()=>{
+   await db.query('RESET ROLE');
+   await db.query("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES($1,$2,'admin')",[otherWs,actor]);
+   const foreignProcess=(await db.query("INSERT INTO business_processes(workspace_id,name) VALUES($1,'Foreign process') RETURNING id",[otherWs])).rows[0].id;
+   const foreignStep=(await db.query("INSERT INTO process_steps(process_id,title,order_index,position_x,position_y) VALUES($1,'Foreign step',0,0,0) RETURNING id",[foreignProcess])).rows[0].id;
+   const local=await command('local-ref-project',{operation:'create',resource:'projects',data:{project:'Local reference',task:'Test',priority:3,status:'todo'}});
+   const result=await command('indirect-fk',{operation:'create',resource:'project_tasks',data:{title:'Cross workspace task',project_id:local.record.id,source_process_step_id:foreignStep}});
+   expect(result.ok).toBe(false);expect(result.error).toBe('Indirect reference outside workspace');
+   await db.query('RESET ROLE');
+   expect((await db.query("SELECT count(*)::int AS n FROM project_tasks WHERE title='Cross workspace task'")).rows[0].n).toBe(0);
+ });
 });
