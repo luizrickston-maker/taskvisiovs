@@ -21,6 +21,15 @@ describe('business AI rotation',()=>{
     expect(result.audit.reason).toBe(reason);
     expect(JSON.stringify(result.audit)).not.toContain('private-key');expect(repository.key).toHaveBeenCalledWith('owner','primary');
   });
+  it('ROT-04: output never exceeds the agent max_tokens ceiling or its tier budget',async()=>{
+    const repository=store();repository.agent=vi.fn(async()=>({...agent,max_tokens:512}));
+    const bounded=await resolveRouting('owner','Planeje a semana','',repository);
+    expect(bounded.config.maxOutputTokens).toBe(512);
+    expect(bounded.audit.max_output_tokens).toBe(512);
+    expect((await resolveRouting('owner','Bom dia','',repository)).config.maxOutputTokens).toBe(512);
+    repository.agent=vi.fn(async()=>({...agent,max_tokens:8192}));
+    expect((await resolveRouting('owner','Planeje a semana','',repository)).config.maxOutputTokens).toBe(4096);
+  });
   it('ROT-02: explicit tier key is used and inactive/foreign keys do not fall back',async()=>{
     const repository=store();repository.agent=vi.fn(async()=>({...agent,api_key_id_simple:'tier'}));
     repository.key=vi.fn(async()=>({id:'tier',user_id:'owner',is_active:true,provider:'openai',api_key:'tier-key'}));
