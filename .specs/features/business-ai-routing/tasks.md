@@ -1,0 +1,80 @@
+# Business AI routing tasks
+
+## Test Coverage Matrix
+
+| Layer | Tests | Criteria |
+| --- | --- | --- |
+| Routing/config | Pure unit tests | ROT-01/02/03 |
+| Database | Native scratch integration | DAY-02/03/04 and run telemetry privacy |
+| Executor/provider | Mock provider and engine tests | ROT-04, DAY-01/05 |
+| UI | DOM tests | OBS-01/02 |
+
+## Gate Check Commands
+
+| Gate | Command |
+| --- | --- |
+| Quick | npm.cmd test -- business-ai BusinessAIChannels AiAgentForm |
+| Full | npm.cmd run test:db -- business-ai |
+| Build | npm.cmd test; npm.cmd run test:db; npm.cmd run build; targeted lint and backend typecheck; frontend baseline comparison |
+
+## Execution Plan
+
+```text
+T1 -> T2 -> T3 -> T4 -> T5 -> T6
+```
+
+## Task Breakdown
+
+### T1: Routing and configuration
+**What**: Deterministic tier, key/model choice and daily-summary intent.
+**Where**: supabase/functions/_shared/business-ai/routing.ts
+**Depends on**: None
+**Tests**: Pure spec outcomes in routing.test.ts
+**Gate**: Quick
+**Done when**: ROT-01/02 and intended configuration resolution are covered.
+**Status**: Complete. Fourteen routing cases and targeted lint pass. routing.test.ts asserts tiers for greetings/operations/complex greeting-prefixed requests, follow-up context, exact per-tier model/budget and shared key, explicit tier-key ownership/no fallback, disabled routing, retired/mismatched model refusal and missing/explicit agent behavior. All assertions map to ROT-01/02/03/04 or DAY-01; no existing assertions changed.
+
+### T2: Daily pending and telemetry persistence
+**What**: Read-only scoped summary with audited delegation plus run model metadata.
+**Where**: supabase/migrations/20261203133929_business_ai_routing_and_daily_pending.sql
+**Depends on**: T1
+**Tests**: tests/db/business-ai-routing.test.ts
+**Gate**: Full
+**Done when**: DAY-02/03/04 and RLS boundaries pass real PostgreSQL tests.
+**Status**: Pending
+
+### T3: Provider and agent runtime
+**What**: Catalog constraints, daily initial tool result, tier output budgets and actual token usage capture.
+**Where**: supabase/functions/_shared/business-ai
+**Depends on**: T2
+**Tests**: Additive provider/agent integration tests
+**Gate**: Quick
+**Done when**: DAY-01/05 and ROT-04 payload outcomes pass without weakening existing assertions.
+**Status**: Pending
+
+### T4: Shared server wiring
+**What**: Load default/explicit agent, resolve owned keys, persist route/usage and invoke daily read tool through same executor.
+**Where**: supabase/functions/business-ai/index.ts
+**Depends on**: T3
+**Tests**: Testable engine integration and adapter typecheck
+**Gate**: Quick
+**Done when**: Both channels use the wired configuration, daily pending and actual execution metadata.
+**Status**: Pending
+
+### T5: Visible models and valid form configuration
+**What**: Display actual run model/usage and add nano/retired-model validation to agent configuration.
+**Where**: src/components/ai
+**Depends on**: T4
+**Tests**: DOM configuration and audit tests
+**Gate**: Build
+**Done when**: OBS-01/02 and complete regression/build gates pass.
+**Status**: Pending
+
+### T6: Independent acceptance and handoff
+**What**: Document local evidence, production observations, approved config change and pending activation.
+**Where**: docs/business-ai-routing.md
+**Depends on**: T5
+**Tests**: Independent verifier plus isolated regression sensor
+**Gate**: Build
+**Done when**: All criteria locally verified; live requests/billing and publication clearly distinguished.
+**Status**: Pending
