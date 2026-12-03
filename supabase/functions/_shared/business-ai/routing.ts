@@ -18,7 +18,9 @@ export function classifyTask(input: string, previousUserInput = ''): { tier: Tie
     return {tier:previous.tier==='simple'?'standard':previous.tier,reason:'Confirmação contextual; mantém acesso às ferramentas do pedido anterior.'};
   }
   if (/^(?:oi|ola|bom dia|boa tarde|boa noite|obrigad[oa]|valeu|ok|entendido)[!.\s]*$/.test(text)) return { tier: 'simple', reason: 'Saudação ou confirmação curta, sem operação empresarial.' };
-  if (/\b(analis\w*|analise|planej\w*|planeje|estrateg\w*|compar\w*|previs\w*|tendenc\w*|gargal\w*|otimiz\w*|investig\w*|por que|porque|plano de acao|e depois|em seguida)\b/.test(text) || text.length > 600 || (text.match(/\b(?:depois|em seguida|alem disso|primeiro|segundo)\b/g)?.length ?? 0) >= 2) return { tier: 'complex', reason: 'Análise, planejamento ou pedido com múltiplas etapas.' };
+  const planning=/\b(?:crie|criar|monte|montar|elabore|elaborar|defina|definir|faca|fazer|prepare|preparar|desenvolva|desenvolver)\b.{0,50}\bplano\b/.test(text);
+  const actions=text.match(/\b(?:crie|criar|adicione|adicionar|cadastre|cadastrar|altere|alterar|atualize|atualizar|exclua|excluir|apague|apagar|delegue|delegar|envie|enviar|liste|listar|conclua|concluir|importe|importar|gere|gerar)\b/g) ?? [];
+  if (planning || actions.length>=2 || /\b(analis\w*|analise|planej\w*|planeje|estrateg\w*|compar\w*|previs\w*|tendenc\w*|gargal\w*|otimiz\w*|investig\w*|por que|porque|plano de acao|e depois|em seguida)\b/.test(text) || text.length > 600 || (text.match(/\b(?:depois|em seguida|alem disso|primeiro|segundo)\b/g)?.length ?? 0) >= 2) return { tier: 'complex', reason: 'Análise, planejamento ou pedido com múltiplas etapas.' };
   if (previousUserInput && /^(?:e (?:isso|amanha|depois)|continue|detalhe|explique melhor|como assim)[?.!\s]*$/.test(text)) {
     const previous = classifyTask(previousUserInput);
     return { tier: previous.tier === 'simple' ? 'standard' : previous.tier, reason: 'Continuação do pedido anterior, mantendo sua complexidade.' };

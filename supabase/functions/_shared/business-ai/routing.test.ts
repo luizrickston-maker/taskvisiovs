@@ -3,7 +3,7 @@ import { classifyTask, isDailyPendingRequest, modelConfigurationError, resolveRo
 const agent:RoutingAgent={id:'agent',user_id:'owner',is_active:true,is_default:true,routing_enabled:true,model_name:'openai/gpt-4o-mini',model_name_simple:'openai/gpt-4.1-nano',model_name_standard:'openai/gpt-4o-mini',model_name_complex:'openai/gpt-5-mini',api_key_id:'primary'};
 const store=():RoutingStore=>({agent:vi.fn(async()=>agent),key:vi.fn(async()=>({id:'primary',user_id:'owner',is_active:true,provider:'openai',api_key:'private-key'}))});
 describe('business AI rotation',()=>{
-  it.each([['Bom dia!','simple'],['Obrigado','simple'],['Quais pendências do dia?','standard'],['Crie uma tarefa para o cliente','standard'],['Bom dia, analise os gargalos e planeje a semana','complex'],['Compare os custos dos projetos','complex']])('ROT-01: %s selects %s',(input,tier)=>expect(classifyTask(input).tier).toBe(tier));
+  it.each([['Bom dia!','simple'],['Obrigado','simple'],['Quais pendências do dia?','standard'],['Crie uma tarefa para o cliente','standard'],['Bom dia, analise os gargalos e planeje a semana','complex'],['Compare os custos dos projetos','complex'],['Crie um plano para o próximo trimestre','complex'],['Monte um plano de projeto','complex'],['Crie um projeto e adicione três tarefas','complex'],['Qual o plano de serviço do cliente?','standard']])('ROT-01: %s selects %s',(input,tier)=>expect(classifyTask(input).tier).toBe(tier));
   it('ROT-01: referential follow-up keeps complex context, pure thanks remains simple',()=>{
     expect(classifyTask('Continue','Analise e planeje a semana').tier).toBe('complex');
     expect(classifyTask('Obrigado','Analise e planeje a semana').tier).toBe('simple');

@@ -78,3 +78,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6
 **Gate**: Build
 **Done when**: All criteria locally verified; live requests/billing and publication clearly distinguished.
 **Status**: Implementation and author gates complete; docs/business-ai-routing.md records the exact production failure, approved configuration, local routing rules/budgets, scoped daily sources and honest usage/activation limits. Fresh independent verification is the final acceptance gate and runs next. 592 app/domain tests and 111 database tests passed; no paid API or real Telegram test message sent.
+
+### Independent review follow-up
+
+Reviewer confirmed two ROT-01 gaps: requests phrased as criar/monte um plano and multiple explicit actions without depois markers selected standard. Added intent rules and four regressions (three complex cases plus a plain service-plan lookup that stays standard). Focused routing gate required before committing; independent verifier will recheck the new revision.
