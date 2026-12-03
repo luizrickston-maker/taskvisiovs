@@ -1,3 +1,4 @@
+import { INTEGRATIONS } from './integrations.ts';
 export type ToolCall = { id: string; name: string; arguments: Record<string, unknown> };
 export type Turn = { role: 'user' | 'assistant' | 'tool'; content: string; calls?: ToolCall[]; callId?: string };
 export type ToolResult = { ok: boolean; error?: string; [key: string]: unknown };
@@ -9,11 +10,13 @@ export interface AgentDependencies {
 
 export const BUSINESS_TOOL = {
   name: 'business',
-  description: 'Opera o TaskVisio empresarial. Comece por catalog; use describe para campos, list para IDs, create/update/delete para operar. Nunca invente IDs. Cada escrita retorna o resultado persistido. As regras e permissoes do banco continuam validas.',
+  description: 'Opera o TaskVisio empresarial. Comece por catalog; use describe para campos, list para IDs, create/update/delete para operar. Nunca invente IDs. Cada escrita retorna o resultado persistido. Integracoes reais: use operation=integration, function_name e data conforme: '+JSON.stringify(INTEGRATIONS),
   parameters: {
     type: 'object',
     properties: {
-      operation: { type: 'string', enum: ['catalog', 'describe', 'list', 'create', 'update', 'delete'] },
+      operation: { type: 'string', enum: ['catalog', 'describe', 'list', 'create', 'update', 'delete', 'integration', 'workflow'] },
+      workflow: {type:'string',enum:['import_project_plan','settle_charge','delegate_process'],description:'import_project_plan: data=plano JSON v1.0; settle_charge: data={id,amount?}, baixa manual e caixa; delegate_process: data={process_id,assigned_to_user_id,project_id?}.'},
+      function_name: { type:'string',enum:Object.keys(INTEGRATIONS) },
       resource: { type: 'string', description: 'Nome exato do recurso no catalogo.' },
       id: { type: 'string', description: 'UUID obtido em list; obrigatorio para update/delete.' },
       data: { type: 'object', additionalProperties: true, description: 'Campos obtidos em describe.' },
@@ -39,23 +42,26 @@ registrar nome de colaborador nao cria usuario de login; cadastrar documento nao
 Se a capacidade pedida nao estiver no catalogo, diga explicitamente que ela ainda nao esta conectada ao executor.
 Responda em portugues brasileiro, de forma curta, com nomes e resultados concretos. Use datas ISO ao operar e considere America/Sao_Paulo.`;
 
-export async function runAgent(input: string, history: Turn[], deps: AgentDependencies, maxRounds = 10, maxCalls = 40): Promise<AgentResult> {
+export async function runAgent(input: string, history: Turn[], deps: AgentDependencies, maxRounds = 10, maxCalls = 40, now:()=>number=Date.now): Promise<AgentResult> {
   if (!input.trim() || input.length > 20000) throw new Error('Mensagem vazia ou maior que 20.000 caracteres.');
   const turns: Turn[] = [...history.slice(-12), { role: 'user', content: input }];
   const actions: AgentResult['actions'] = [];
   const seen = new Set<string>();
+  const deadline=now()+80000;
   for (let round = 0; round < maxRounds; round++) {
+    if(now()>=deadline) break;
     const answer = await deps.complete(turns);
     if (!answer.calls.length) {
       const failures = actions.filter(a => !a.result.ok);
       const text = failures.length
-        ? `${answer.text || 'A operacao teve falhas.'}\n\nFalhas registradas: ${failures.map(a => a.result.error || 'Erro ao executar').join('; ')}`
+        ? `A execucao registrou falhas. Consulte os resultados antes de repetir.\n\n${failures.map(a => a.result.error || 'Erro ao executar').join('; ')}`
         : answer.text || 'Nenhuma alteracao foi solicitada pelo modelo.';
       return { text, actions, limited: false };
     }
-    if (actions.length + answer.calls.length > maxCalls) break;
+    if (actions.length + answer.calls.length > maxCalls || now()>=deadline) break;
     turns.push({ role: 'assistant', content: answer.text, calls: answer.calls });
     for (const call of answer.calls) {
+      if(now()>=deadline) return {text:'Limite de tempo atingido. Consulte o historico antes de continuar.',actions,limited:true};
       if (seen.has(call.id)) throw new Error('O provedor repetiu um identificador de ferramenta. Execucao interrompida.');
       seen.add(call.id);
       let result: ToolResult;

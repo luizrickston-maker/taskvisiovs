@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { createBusinessHandler, telegramChunks, type Actor, type BusinessHTTPDeps } from '../_shared/business-ai/http.ts';
 import { runAgent, type Turn } from '../_shared/business-ai/agent.ts';
 import { completeProvider, type ProviderConfig } from '../_shared/business-ai/provider.ts';
+import { integrationBody, redactIntegrationResult } from '../_shared/business-ai/integrations.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -83,7 +84,19 @@ const deps:BusinessHTTPDeps={
    const history:Turn[]=previous.reverse().flatMap(r=>[{role:'user' as const,content:r.input.slice(0,6000)},{role:'assistant' as const,content:(r.response || '').slice(0,6000)}]);
    return runAgent(input,history,{
      complete:turns=>completeProvider(config,turns),
-     execute:async call=>checked(await service.rpc('business_ai_delegate',{p_actor_id:actor.userId,p_run_id:runId,p_call_id:call.id,p_command:call.arguments})),
+     execute:async call=>{
+       if(call.arguments.operation!=='integration') return checked(await service.rpc('business_ai_delegate',{p_actor_id:actor.userId,p_run_id:runId,p_call_id:call.id,p_command:call.arguments}));
+       const name=String(call.arguments.function_name || '');
+       const body=JSON.stringify(integrationBody(name,call.arguments.data,actor.workspaceId,crypto.randomUUID()+crypto.randomUUID()));
+       const ticket=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
+       const reservation=checked(await service.rpc('business_ai_prepare_integration',{p_run_id:runId,p_call_id:call.id,p_command:call.arguments,p_token_hash:await sha256(ticket),p_body_hash:await sha256(body)}));
+       if(!reservation.execute) return reservation.result;
+       const response=await fetch(`${url}/functions/v1/${name}`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,'x-business-ai-ticket':ticket},body,signal:AbortSignal.timeout(45000)});
+       const payload=await response.json();
+       const result={ok:response.ok && !payload?.error,...(response.ok && !payload?.error?{data:redactIntegrationResult(payload)}:{error:String(payload?.error || `Integracao falhou (HTTP ${response.status})`)})};
+       checked(await service.from('business_ai_actions').update({result}).eq('run_id',runId).eq('call_id',call.id));
+       return result;
+     },
    });
  },
  finish:async(id,text,failed)=>{checked(await service.from('business_ai_runs').update({status:failed?'failed':'completed',response:text,finished_at:new Date().toISOString()}).eq('id',id).eq('status','running'));},

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { functionUser } from '../_shared/business-ai/function-user.ts';
 
 const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 const corsHeaders = {
@@ -25,9 +26,9 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(
+    const { data: { user }, error: authError } = await functionUser(req,'generate-briefing-magic-link',()=>supabaseAdmin.auth.getUser(
       authHeader.replace("Bearer ", "")
-    );
+    ));
 
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {

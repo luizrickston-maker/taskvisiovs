@@ -4,6 +4,16 @@ project_id = "gvjvwirlgzrmmeekpyzh"
 [functions.business-ai]
 verify_jwt = false
 
+# These functions validate user JWTs or single-use, body-bound server tickets.
+[functions.generate-client-portal-link]
+verify_jwt = false
+[functions.generate-briefing-magic-link]
+verify_jwt = false
+[functions.generate-video-briefing-magic-link]
+verify_jwt = false
+[functions.frameio-create-structure]
+verify_jwt = false
+
 [functions.invite-client-user]
 verify_jwt = false
 

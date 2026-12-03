@@ -10,6 +10,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { delegatedIdentity } from '../_shared/business-ai/function-user.ts';
 import {
   handleListProjects,
   handleRun,
@@ -144,12 +145,14 @@ Deno.serve(async (req) => {
     );
 
     const mode = (body as { mode?: unknown }).mode;
+    const delegation = await delegatedIdentity(req,'frameio-create-structure',JSON.stringify(body));
 
     const deps: RunDeps = {
       now: () => new Date(),
       delay: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 
       getMyWorkspaceId: async () => {
+        if (delegation) return delegation.workspace_id;
         // get_my_workspace_id lê auth.uid(). Sob service_role não existe `sub`
         // nas claims, então auth.uid() é NULL, a RPC devolve NULL e a listagem
         // morria em 404. Tem de rodar com o JWT de quem pediu — igual ao getUser.
@@ -163,6 +166,7 @@ Deno.serve(async (req) => {
       },
 
       getUser: async (header) => {
+        if (delegation) return {id:delegation.actor_id};
         const client = createClient(
           Deno.env.get('SUPABASE_URL')!,
           Deno.env.get('SUPABASE_ANON_KEY')!,

@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { functionUser } from '../_shared/business-ai/function-user.ts';
 
 const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 const corsHeaders = {
@@ -24,9 +25,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { data: { user: callingUser }, error: callingUserError } = await supabaseAdmin.auth.getUser(
+    const { data: { user: callingUser }, error: callingUserError } = await functionUser(req,'create-collaborator',()=>supabaseAdmin.auth.getUser(
       authHeader.replace('Bearer ', '')
-    );
+    ));
 
     if (callingUserError || !callingUser) {
       return new Response(JSON.stringify({ error: 'Usuário não autenticado' }), {
@@ -95,11 +96,16 @@ Deno.serve(async (req) => {
     });
 
     if (userError) {
+      if (req.headers.has('x-business-ai-ticket')) {
+        return new Response(JSON.stringify({error:'Nao foi possivel criar uma nova conta. Contas existentes devem ser geridas pelo titular no app.'}), {
+          status:409,headers:{...corsHeaders,'Content-Type':'application/json'},
+        });
+      }
       // Se o usuário já existir, tentamos atualizar a senha
       const msg = (userError.message || '').toLowerCase();
       if (msg.includes('already') || msg.includes('exist') || (userError as any).code === 'email_exists') {
         const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000, page: 1 });
-        const existingUser = existingUsers.users.find(u => u.email === email);
+        const existingUser = existingUsers.users.find((u: {id:string;email?:string}) => u.email === email);
         
         if (existingUser) {
           await supabaseAdmin.auth.admin.updateUserById(existingUser.id, { password });

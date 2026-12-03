@@ -13,6 +13,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { functionUser } from '../_shared/business-ai/function-user.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -71,9 +72,9 @@ Deno.serve(async (req) => {
     // 1) Autenticação do chamador (app).
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Não autenticado" }, 401);
-    const { data: { user }, error: userErr } = await supabase.auth.getUser(
+    const { data: { user }, error: userErr } = await functionUser(req,'create-client-charge',()=>supabase.auth.getUser(
       authHeader.replace("Bearer ", ""),
-    );
+    ));
     if (userErr || !user) return json({ error: "Sessão inválida" }, 401);
 
     const body = await req.json();

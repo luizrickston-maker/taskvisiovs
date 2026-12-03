@@ -27,7 +27,12 @@ beforeAll(async () => {
  const result = await db.query("INSERT INTO business_ai_runs(workspace_id,actor_id,request_key,channel,input) VALUES($1,$2,'test','app','test') RETURNING id", [ws,actor]);
  run = result.rows[0].id;
 });
-afterAll(async () => { await db.query('RESET ROLE'); await db.end(); });
+afterAll(async () => {
+ await db.query('RESET ROLE');
+ await db.query('DELETE FROM workspaces WHERE id=ANY($1::uuid[])',[[ws,otherWs]]);
+ await db.query('DELETE FROM auth.users WHERE id=ANY($1::uuid[])',[[actor,other]]);
+ await db.end();
+});
 
 describe('business AI database authorization', () => {
  it('AUTO-01 creates an enterprise project with server-owned identity', async () => {
@@ -84,5 +89,62 @@ describe('business AI database authorization', () => {
    await expect(db.query('SELECT business_ai_consume_pair($1,$2,$3)',['a'.repeat(64),'123','123'])).rejects.toThrow('Invalid or expired code');
    await role('authenticated'); await db.query('SELECT business_ai_revoke($1)',[ws]);
    await role('service_role'); expect((await db.query('SELECT * FROM business_ai_channel_links WHERE actor_id=$1',[actor])).rowCount).toBe(0);
+ });
+ it('AUTO-02 delegates external functions with one-use function/body-bound tickets',async()=>{
+   await db.query('RESET ROLE');
+   const client=(await db.query("INSERT INTO clients(workspace_id,name) VALUES($1,'Bound client') RETURNING id",[ws])).rows[0].id;
+   await role('service_role');
+   const args=[run,'integration1',{operation:'integration',function_name:'create-client-charge',data:{client_id:client}},'b'.repeat(64),'c'.repeat(64)];
+   const first=(await db.query('SELECT business_ai_prepare_integration($1,$2,$3,$4,$5) AS r',args)).rows[0].r;
+   expect(first.execute).toBe(true);
+   const second=(await db.query('SELECT business_ai_prepare_integration($1,$2,$3,$4,$5) AS r',args)).rows[0].r;
+   expect(second.execute).toBe(false);expect(second.result.pending).toBe(true);
+   await expect(db.query('SELECT business_ai_consume_ticket($1,$2,$3)',['b'.repeat(64),'create-collaborator','c'.repeat(64)])).rejects.toThrow('Invalid delegation ticket');
+   await expect(db.query('SELECT business_ai_consume_ticket($1,$2,$3)',['b'.repeat(64),'create-client-charge','d'.repeat(64)])).rejects.toThrow('Invalid delegation ticket');
+   const identity=(await db.query('SELECT business_ai_consume_ticket($1,$2,$3) AS r',['b'.repeat(64),'create-client-charge','c'.repeat(64)])).rows[0].r;
+   expect(identity).toEqual({actor_id:actor,workspace_id:ws});
+   await expect(db.query('SELECT business_ai_consume_ticket($1,$2,$3)',['b'.repeat(64),'create-client-charge','c'.repeat(64)])).rejects.toThrow('Invalid delegation ticket');
+ });
+ it('AUTO-02 rejects integration targets from another workspace',async()=>{
+   await db.query('RESET ROLE');
+   const client=(await db.query("INSERT INTO clients(workspace_id,name) VALUES($1,'Other integration client') RETURNING id",[otherWs])).rows[0].id;
+   await role('service_role');
+   await expect(db.query('SELECT business_ai_prepare_integration($1,$2,$3,$4,$5)',[run,'integration-foreign',{function_name:'create-client-charge',data:{client_id:client}},'d'.repeat(64),'e'.repeat(64)])).rejects.toThrow('Integration target outside workspace');
+   await role('authenticated');
+   await expect(db.query('SELECT * FROM business_ai_function_tickets')).rejects.toMatchObject({code:'42501'});
+ });
+ it('AUTO-01 settles a charge atomically with cash and distribution, without double payment',async()=>{
+   await db.query('RESET ROLE');
+   const client=(await db.query("INSERT INTO clients(workspace_id,name) VALUES($1,'Pay client') RETURNING id",[ws])).rows[0].id;
+   const charge=(await db.query("INSERT INTO client_charges(workspace_id,client_id,descricao,valor,due_date) VALUES($1,$2,'Manual AI',100,'2026-12-10') RETURNING id",[ws,client])).rows[0].id;
+   await db.query("INSERT INTO caixa_allocation_rules(workspace_id,label,percent,destino) VALUES($1,'Reserve',100,'Reserve')",[ws]);
+   const paid=await command('settle',{operation:'workflow',workflow:'settle_charge',data:{id:charge}});
+   expect(paid.ok).toBe(true);expect(paid.amount).toBe(100);
+   const repeated=await command('settle-again',{operation:'workflow',workflow:'settle_charge',data:{id:charge}});
+   expect(repeated.already_paid).toBe(true);
+   await db.query('RESET ROLE');
+   const tx=await db.query('SELECT valor FROM pj_caixa_transacoes WHERE id=$1',[paid.transaction_id]);
+   expect(Number(tx.rows[0].valor)).toBe(100);
+   expect((await db.query('SELECT count(*)::int AS n FROM caixa_allocations WHERE charge_id=$1',[charge])).rows[0].n).toBe(1);
+   expect((await command('bad-paid',{operation:'update',resource:'client_charges',id:charge,data:{status:'pago'}})).ok).toBe(false);
+ });
+ it('AUTO-01 imports a complete plan with stages and tasks through the existing transaction',async()=>{
+   const plan={version:'1.0',work_calendar:{feasible:true},project:{name:'Imported AI',deadline:'2026-12-30',description:'Plan'},stages:[{name:'Production',deadline:'2026-12-30',tasks:[{title:'Capture scene',estimated_hours:2,deadline:'2026-12-29'}]}]};
+   const result=await command('import',{operation:'workflow',workflow:'import_project_plan',data:plan});
+   expect(result.ok).toBe(true);
+   await db.query('RESET ROLE');
+   expect((await db.query('SELECT title FROM project_tasks WHERE project_id=$1',[result.data.project_id])).rows[0].title).toBe('Capture scene');
+   expect((await db.query('SELECT name FROM project_stages WHERE project_id=$1',[result.data.project_id])).rows[0].name).toBe('Production');
+ });
+ it('AUTO-01 delegates a process atomically and assigns its project tasks',async()=>{
+   await db.query('RESET ROLE');
+   const process=(await db.query("INSERT INTO business_processes(workspace_id,name) VALUES($1,'AI process') RETURNING id",[ws])).rows[0].id;
+   await db.query("INSERT INTO process_steps(process_id,title,order_index,position_x,position_y) VALUES($1,'Execute step',0,0,0)",[process]);
+   const project=await command('process-project',{operation:'create',resource:'projects',data:{project:'Process project',task:'Process',status:'todo',priority:3}});
+   const result=await command('delegate',{operation:'workflow',workflow:'delegate_process',data:{process_id:process,assigned_to_user_id:actor,project_id:project.record.id}});
+   expect(result.ok).toBe(true);
+   await db.query('RESET ROLE');
+   expect((await db.query('SELECT status FROM process_instance_steps WHERE process_instance_id=$1',[result.instance_id])).rows[0].status).toBe('pending');
+   expect((await db.query('SELECT assigned_to FROM project_tasks WHERE project_id=$1',[project.record.id])).rows[0].assigned_to).toBe(actor);
  });
 });

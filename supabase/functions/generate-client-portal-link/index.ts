@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { functionUser } from '../_shared/business-ai/function-user.ts';
 
 const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 const SITE_URL = Deno.env.get("SITE_URL") ?? "https://taskvisiovs.vercel.app";
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } },
     );
 
-    const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
+    const { data: { user }, error: authError } = await functionUser(req,'generate-client-portal-link',()=>supabaseUser.auth.getUser());
     if (authError || !user) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },

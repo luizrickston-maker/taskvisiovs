@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { functionUser } from '../_shared/business-ai/function-user.ts';
 
 const allowedOrigin = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 const corsHeaders = {
@@ -155,7 +156,7 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } },
     );
 
-    const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
+    const { data: { user }, error: authError } = await functionUser(req,'invite-client-user',()=>supabaseUser.auth.getUser());
     if (authError || !user) {
       return new Response(JSON.stringify({ error: 'Não autorizado' }), {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -203,11 +204,17 @@ Deno.serve(async (req) => {
       .eq('email', email)
       .maybeSingle();
 
+    if (req.headers.has('x-business-ai-ticket') && existingRelation) {
+      return new Response(JSON.stringify({error:'O cliente ja tem uma conta vinculada. Alteracoes de senha exigem o fluxo do titular.'}), {
+        status:409,headers:{...corsHeaders,'Content-Type':'application/json'},
+      });
+    }
+
     // Handle password regeneration for existing active users
     if (regeneratePassword && existingRelation?.is_active) {
       const newPassword = generatePassword();
       const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-      const existingUser = existingUsers?.users?.find(u => u.email === email);
+      const existingUser = existingUsers?.users?.find((u: {id:string;email?:string}) => u.email === email);
 
       if (existingUser) {
         await supabaseAdmin.auth.admin.updateUserById(existingUser.id, { password: newPassword });
@@ -231,7 +238,7 @@ Deno.serve(async (req) => {
       // Reativar com nova senha
       const newPassword = generatePassword();
       const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-      const existingUser = existingUsers?.users?.find(u => u.email === email);
+      const existingUser = existingUsers?.users?.find((u: {id:string;email?:string}) => u.email === email);
 
       if (existingUser) {
         await supabaseAdmin.auth.admin.updateUserById(existingUser.id, { password: newPassword });
@@ -254,11 +261,16 @@ Deno.serve(async (req) => {
     const password = generatePassword();
 
     const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-    const existingAuthUser = existingUsers?.users?.find(u => u.email === email);
+    const existingAuthUser = existingUsers?.users?.find((u: {id:string;email?:string}) => u.email === email);
 
     let targetUserId: string;
 
     if (existingAuthUser) {
+      if (req.headers.has('x-business-ai-ticket')) {
+        return new Response(JSON.stringify({error:'Conta existente: utilize o fluxo de convite do titular; a IA nao redefine senhas globais.'}), {
+          status:409,headers:{...corsHeaders,'Content-Type':'application/json'},
+        });
+      }
       await supabaseAdmin.auth.admin.updateUserById(existingAuthUser.id, { password });
       targetUserId = existingAuthUser.id;
     } else {

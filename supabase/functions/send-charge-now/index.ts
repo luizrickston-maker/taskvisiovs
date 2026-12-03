@@ -10,6 +10,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { functionUser } from '../_shared/business-ai/function-user.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,7 +52,7 @@ Deno.serve(async (req) => {
 
     const auth = req.headers.get("Authorization");
     if (!auth) return json({ error: "Não autenticado" }, 401);
-    const { data: { user }, error: uErr } = await supabase.auth.getUser(auth.replace("Bearer ", ""));
+    const { data: { user }, error: uErr } = await functionUser(req,'send-charge-now',()=>supabase.auth.getUser(auth.replace("Bearer ", "")));
     if (uErr || !user) return json({ error: "Sessão inválida" }, 401);
 
     const { charge_id } = await req.json();

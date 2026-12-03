@@ -5,6 +5,7 @@ import { BusinessAIChannels } from './BusinessAIChannels';
 const invoke=vi.hoisted(()=>vi.fn());
 vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke}}}));
 vi.mock('@/hooks/useWorkspaceAdmin',()=>({useWorkspaceAdmin:()=>({data:true,isLoading:false})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuthContext:()=>({user:{id:'manager'}})}));
 const base={configured:true,bot_username:'taskvisio_bot',link:null,runs:[],actions:[]};
 function mount(){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><BusinessAIChannels/></QueryClientProvider>);}
 beforeEach(()=>{invoke.mockReset();invoke.mockResolvedValue({data:base,error:null});});

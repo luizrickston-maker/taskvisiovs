@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runAgent, type ToolCall } from './agent';
+import { runAgent, type ToolCall, type Turn } from './agent';
 import { buildProviderRequest, completeProvider, parseProviderResponse } from './provider';
 const call: ToolCall = {id:'c1',name:'business',arguments:{operation:'create',resource:'projects',data:{project:'Film'}}};
 describe('business-ai agent tool execution', () => {
@@ -7,7 +7,7 @@ describe('business-ai agent tool execution', () => {
    const complete = vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'Projeto Film criado.',calls:[]});
    const result = await runAgent('Crie Film',[],{complete,execute:async()=>({ok:true,record:{id:'p1',project:'Film'}})});
    expect(result.text).toBe('Projeto Film criado.');
-   expect(JSON.parse(complete.mock.calls[1][0].find((t:any)=>t.role==='tool').content)).toEqual({ok:true,record:{id:'p1',project:'Film'}});
+   expect(JSON.parse((complete.mock.calls[1][0] as Turn[]).find(t=>t.role==='tool')!.content)).toEqual({ok:true,record:{id:'p1',project:'Film'}});
    expect(result.actions[0].result.ok).toBe(true);
  });
  it('AUTO-05 includes actual failure even if the model claims success', async () => {
@@ -17,6 +17,10 @@ describe('business-ai agent tool execution', () => {
  });
  it('stops at tool budget without starting the oversized batch', async () => {
    const execute=vi.fn();const result=await runAgent('Crie',[],{complete:async()=>({text:'',calls:[call, {...call,id:'c2'}]}),execute},2,1);
+   expect(result.limited).toBe(true);expect(execute).not.toHaveBeenCalled();
+ });
+ it('stops new actions once its execution deadline has elapsed',async()=>{
+   let clock=0;const execute=vi.fn();const result=await runAgent('Crie',[],{complete:async()=>{clock=80000;return {text:'',calls:[call]};},execute},10,40,()=>clock);
    expect(result.limited).toBe(true);expect(execute).not.toHaveBeenCalled();
  });
  it('stops after unknown transport outcome instead of retrying writes', async () => {

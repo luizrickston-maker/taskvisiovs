@@ -99,22 +99,22 @@ T7 -> T8
 
 ### T7: External function delegation
 
-**What**: One-use body-bound authorization tickets and adapters for the real business integrations.
+**What**: Scoped specialized business operations: one-use function tickets, adapters and transactional workflow dispatcher.
 **Where**: supabase/functions/_shared/business-ai/function-user.ts
 **Depends on**: T6
 **Tests**: integration, SQL tickets and shared integration payload tests
 **Gate**: Full
-**Done when**: Wrong-function/body/foreign-workspace calls fail, completed calls are not replayed, existing integrations accept valid server delegation.
-**Status**: Pending
+**Done when**: Wrong-function/body/foreign-workspace calls fail, completed calls are not replayed, integrations resolve delegated identity and financial/process/planner workflows persist their results.
+**Status**: Complete. 95 local database tests pass (13 business-AI). Shared ticket/integration tests verify identity/body binding and credential redaction. Workflow tests assert persisted tasks/stages, assigned user, cash value, allocation count and duplicate-payment prevention. Backend adapter typecheck passes. Existing-account password resets are refused on delegated requests.
 
 ### T8: Atomic workflows and final capability coverage
 
-**What**: Import planning, process delegation and manual charge settlement with accurate coverage documentation.
-**Where**: supabase/migrations/20261203005145_business_ai_function_tickets.sql
+**What**: Final operational coverage and deployment-readiness record, including runtime budgets and baseline diagnostics.
+**Where**: docs/business-ai-autonomy.md
 **Depends on**: T7
 **Tests**: integration on real local PostgreSQL
 **Gate**: Build
-**Done when**: Financial/workflow results persist atomically; external activation steps and remaining capability gaps are explicit.
+**Done when**: Full regression/build gates pass; runtime budgets are tested; external activation steps and remaining capability gaps are explicit.
 **Status**: Pending
 
 ## Diagram-Definition Cross-Check

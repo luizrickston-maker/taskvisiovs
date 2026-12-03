@@ -21,13 +21,17 @@ const headers = { 'Content-Type':'application/json','Access-Control-Allow-Origin
 const json = (value:unknown,status=200) => new Response(JSON.stringify(value),{status,headers});
 const errorText = (error:unknown) => error instanceof Error ? error.message : 'Falha ao executar operacao.';
 const keyPattern = /^[a-zA-Z0-9_-]{8,100}$/;
+interface IncomingBody {
+ action?:string; workspace_id?:string; input?:string; request_id?:string; agent_id?:string; update_id?:number;
+ message?:{text?:string;chat?:{type?:string;id?:number};from?:{id?:number;is_bot?:boolean}};
+}
 
 async function execute(deps:BusinessHTTPDeps,actor:Actor,key:string,input:string,channel:'app'|'telegram',agentId?:string) {
   const claim=await deps.claim(actor,key,input,channel);
   if (claim.kind!=='new') return {...claim,text:claim.text || 'Ja existe uma execucao em andamento. Consulte o historico antes de repetir.'};
   try {
     const result=await deps.run(actor,claim.id,input,agentId);
-    await deps.finish(claim.id,result.text,false);
+    await deps.finish(claim.id,result.text,result.limited || result.actions.some(action=>!action.result.ok));
     return {...claim,text:result.text};
   } catch(error) {
     const text=`Execucao interrompida: ${errorText(error)} Operacoes anteriores podem ter sido aplicadas. Consulte o historico (execucao ${claim.id}) antes de repetir.`;
@@ -42,7 +46,7 @@ export function createBusinessHandler(deps:BusinessHTTPDeps) {
   if(req.method!=='POST') return json({error:'Method not allowed'},405);
   const telegram=new URL(req.url).pathname.endsWith('/telegram');
   if(telegram && (!deps.webhookSecret || req.headers.get('x-telegram-bot-api-secret-token')!==deps.webhookSecret)) return json({error:'Unauthorized'},401);
-  let body:Record<string,any>;
+  let body:IncomingBody;
   try { const raw=await req.text(); if(raw.length>64000) return json({error:'Payload too large'},413);body=JSON.parse(raw);if(!body || typeof body!=='object' || Array.isArray(body)) throw new Error(); }
   catch { return json({error:'Invalid JSON'},400); }
   try {

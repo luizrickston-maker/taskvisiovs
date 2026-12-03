@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link2, Unplug, RefreshCw, Loader2, Send, Copy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkspaceAdmin } from '@/hooks/useWorkspaceAdmin';
+import { useAuthContext } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 
 interface Run { id:string; channel:string; status:string; input:string; response:string|null; created_at:string }
@@ -18,10 +19,11 @@ async function call<T>(action:string):Promise<T> {
 
 export function BusinessAIChannels() {
  const admin=useWorkspaceAdmin();
+ const {user}=useAuthContext();
  const cache=useQueryClient();
  const [pair,setPair]=useState<Pair|null>(null);
  const [clipboardError,setClipboardError]=useState('');
- const status=useQuery({queryKey:['business-ai-channel-status'],queryFn:()=>call<Status>('status'),enabled:admin.data===true,refetchInterval:15000});
+ const status=useQuery({queryKey:['business-ai-channel-status',user?.id],queryFn:()=>call<Status>('status'),enabled:admin.data===true && !!user,refetchInterval:15000});
  const create=useMutation({mutationFn:()=>call<Pair>('pair'),onSuccess:result=>{setPair(result);setClipboardError('');}});
  const revoke=useMutation({mutationFn:()=>call('revoke'),onSuccess:()=>{setPair(null);cache.invalidateQueries({queryKey:['business-ai-channel-status']});}});
  if(admin.isLoading || admin.data!==true) return null;

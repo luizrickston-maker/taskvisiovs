@@ -79,7 +79,11 @@ RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   'client_charges','Cobrancas (checkout externo usa fluxo proprio)',
   'caixa_allocation_rules','Regras de distribuicao', 'caixa_allocations','Distribuicoes',
   'collaborator_appointments','Compromissos de colaboradores', 'collaborator_availability','Indisponibilidades',
-  'ai_agents','Configuracao de agentes sem credenciais', 'notification_recipients','Destinatarios de notificacao'
+  'ai_agents','Configuracao de agentes sem credenciais', 'notification_recipients','Destinatarios de notificacao',
+  'time_blocks','Agenda propria do gestor', 'scripts','Roteiros do workspace',
+  'collaborator_permissions','Permissoes de colaboradores',
+  'service_pricing_details','Precos de servicos','product_pricing_details','Precos de produtos',
+  'workspaces','Preferencias operacionais da empresa (list/describe/update)'
  )
 $$;
 
@@ -123,13 +127,18 @@ BEGIN
  BEGIN
    IF v_op = 'catalog' THEN
      v_result := jsonb_build_object('ok',true,'resources',public.business_ai_catalog());
+   ELSIF v_op = 'workflow' THEN
+     v_result := public.business_ai_workflow(p_run_id,p_command->>'workflow',v_data);
    ELSE
      IF NOT public.business_ai_catalog() ? COALESCE(v_resource,'') OR to_regclass('public.'||v_resource) IS NULL THEN
        RAISE EXCEPTION 'Forbidden resource';
      END IF;
      IF jsonb_typeof(v_data) <> 'object' OR jsonb_typeof(v_filters) <> 'object' THEN RAISE EXCEPTION 'Expected object'; END IF;
      -- Table scope is structural, never supplied by the model.
-     IF EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=v_resource AND column_name='workspace_id') THEN
+     IF v_resource='workspaces' THEN
+       v_scope:=format('r.id=%L::uuid',v_run.workspace_id);
+       IF v_op NOT IN ('list','describe','update') THEN RAISE EXCEPTION 'Workspace operation forbidden'; END IF;
+     ELSIF EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=v_resource AND column_name='workspace_id') THEN
        v_scope := format('r.workspace_id = %L::uuid',v_run.workspace_id);
      ELSIF EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=v_resource AND column_name='user_id') THEN
        v_scope := format('r.user_id = %L::uuid',auth.uid());
@@ -137,6 +146,10 @@ BEGIN
        v_scope := format('EXISTS(SELECT 1 FROM public.business_processes p WHERE p.id=r.process_id AND p.workspace_id=%L::uuid)',v_run.workspace_id);
      ELSIF v_resource='process_instance_steps' THEN
        v_scope := format('EXISTS(SELECT 1 FROM public.process_instances p WHERE p.id=r.process_instance_id AND p.workspace_id=%L::uuid)',v_run.workspace_id);
+     ELSIF v_resource='service_pricing_details' THEN
+       v_scope:=format('EXISTS(SELECT 1 FROM public.services p WHERE p.id=r.service_id AND p.workspace_id=%L::uuid)',v_run.workspace_id);
+     ELSIF v_resource='product_pricing_details' THEN
+       v_scope:=format('EXISTS(SELECT 1 FROM public.products p WHERE p.id=r.product_id AND p.user_id=%L::uuid)',auth.uid());
      ELSE RAISE EXCEPTION 'Resource has no supported scope'; END IF;
      IF v_resource='projects' THEN v_scope := v_scope || ' AND r.is_corporate=true'; END IF;
      IF v_op='describe' THEN
@@ -161,6 +174,8 @@ BEGIN
            IF v_record IS NULL THEN RAISE EXCEPTION 'Record not found in workspace'; END IF;
          END IF;
          FOR v_key IN SELECT jsonb_object_keys(v_data) LOOP
+           IF v_resource='workspaces' AND v_key NOT IN ('name','billing_handle','notify_whatsapp','billing_alert_days_before','billing_overdue_every_days','billing_overdue_max','agenda_remind_days_before','agenda_remind_hours_before') THEN RAISE EXCEPTION 'Forbidden workspace setting'; END IF;
+           IF v_resource='client_charges' AND v_key IN ('status','paid_at','paid_amount','caixa_transacao_id') THEN RAISE EXCEPTION 'Use settle_charge workflow for payment'; END IF;
            IF v_key=ANY(v_blocked) THEN RAISE EXCEPTION 'Forbidden field: %',v_key; END IF;
            IF NOT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=v_resource AND column_name=v_key) THEN RAISE EXCEPTION 'Unknown field: %',v_key; END IF;
          END LOOP;
