@@ -57,7 +57,7 @@ T7
 **Tests**: tests/db/mcp-connections.test.ts
 **Gate**: Full
 **Done when**: MCP-02/04/05/06 persisted-state outcomes pass.
-**Status**: Pending
+**Status**: Complete. Seven real PostgreSQL tests passed. `tests/db/mcp-connections.test.ts` maps identity/expiry/replay refusal to MCP-02, credential persistence and role denial to MCP-04, exclusive lease/revision rejection to MCP-05 and scoped disconnect/resurrection refusal to MCP-06. Every test corresponds to these criteria; no existing tests changed. Runtime adapter must use these database fences.
 
 ### T4: Canva MCP transport
 **What**: Fixed official endpoint, metadata validation, JSON/SSE initialization and paginated tools discovery.
