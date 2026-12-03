@@ -94,3 +94,7 @@ T7
 **Gate**: Build
 **Done when**: All local criteria verified; external activation and live acceptance gaps explicitly stated.
 **Status**: Implementation and local gates complete. Activation documentation names the pending credentials and publication; 559 app/domain tests, 106 database tests, build and targeted lint pass. Baseline comparison introduces zero frontend diagnostics. Independent Verifier is the closing gate and runs next, with spec-anchored evidence and an isolated regression sensor. No production mutation was performed.
+
+### Follow-up: Configuration removal
+
+Root review found that a stored valid row could retain a connected label after server credentials were removed. Backend status and UI now both prioritize configured=false. Two added MCP-07 regressions assert disconnected/setup state and refusal of check calls. Focused gate required before commit; independent verifier notified.

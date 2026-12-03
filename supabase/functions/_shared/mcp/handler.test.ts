@@ -105,4 +105,10 @@ describe('MCP authorized connection lifecycle',()=>{
     deps.get=vi.fn(async()=>{throw new Error('private-client-secret');});
     const response=await run({action:'status'});expect(response.status).toBe(500);expect(await response.text()).not.toContain('private-client-secret');
   });
+  it('MCP-07: removing app credentials disables a previously stored connection',async()=>{
+    existing();deps.config={};
+    const response=await run({action:'status'});
+    expect(await response.json()).toMatchObject({configured:false,status:'disconnected'});
+    expect((await run({action:'check'})).status).toBe(503);expect(deps.canva.tools).not.toHaveBeenCalled();
+  });
 });

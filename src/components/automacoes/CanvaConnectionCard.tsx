@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 export function CanvaConnectionCard() {
   const connection = useCanvaConnection();
   const data = connection.data;
-  const connected = data?.status === 'connected';
+  const connected = data?.configured && data.status === 'connected';
   return (
     <Card className="flex-1">
       <CardHeader>

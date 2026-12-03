@@ -24,7 +24,7 @@ export async function stateHash(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 const status = (row: MCPConnection | null, configured: boolean, now: number) => ({
-  configured, status: !row ? 'disconnected' : row.requires_reconnect || Date.parse(row.expires_at) <= now ? 'requires_reconnect' : 'connected',
+  configured, status: !configured || !row ? 'disconnected' : row.requires_reconnect || Date.parse(row.expires_at) <= now ? 'requires_reconnect' : 'connected',
   tools: row?.tools ?? [], verified_at: row?.verified_at ?? null, expires_at: row?.expires_at ?? null,
 });
 

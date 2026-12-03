@@ -31,4 +31,9 @@ describe('Canva connection card',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Reconectar Canva'}));expect(act).toHaveBeenCalledWith('start');
     expect(screen.getByRole('alert')).toHaveTextContent('Reconecte a conta.');expect(screen.queryByText('Conectado')).not.toBeInTheDocument();
   });
+  it('MCP-07: missing app credentials override any cached connected flag',()=>{
+    state.data={...state.data,configured:false,status:'connected'};render(<CanvaConnectionCard/>);
+    expect(screen.getByText('Configuração pendente')).toBeInTheDocument();expect(screen.queryByText('Conectado')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Verificar conexão'})).not.toBeInTheDocument();
+  });
 });
