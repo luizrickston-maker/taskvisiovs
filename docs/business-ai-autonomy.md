@@ -58,7 +58,7 @@ O modelo e instruido a informar capacidades indisponiveis. A autonomia elimina c
 
 ## Ativacao
 
-Publicacao autorizada e realizada em 2026-12-02 (America/Sao_Paulo), release `13b739c`: as duas migracoes e as nove funcoes estao publicadas; frontend em https://taskvisiovs.vercel.app, com sucesso de producao confirmado pelo GitHub/Vercel. Rotas sem autenticacao retornam 401. Os segredos e o webhook do Telegram ainda estao pendentes; o canal nao esta ativo e nao houve teste real de operacao empresarial pelo bot.
+Publicacao autorizada e realizada em 2026-12-02 (America/Sao_Paulo), release `13b739c`: as duas migracoes e as nove funcoes estao publicadas; frontend em https://taskvisiovs.vercel.app, com sucesso de producao confirmado pelo GitHub/Vercel. Rotas sem autenticacao retornam 401. O webhook do Telegram esta ativo em producao com @taskvisiovsbot e o canal esta conectado e funcionando, confirmado pelo usuario em 2026-12-03; nenhum comando de teste foi enviado durante a verificacao local.
 
 Procedimento de ativacao (itens 1, 2 e publicacao do frontend ja realizados nesta release):
 

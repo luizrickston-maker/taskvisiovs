@@ -43,7 +43,7 @@ A consulta usa o executor/auditoria existente com identidade do ator, verificaca
 
 Verificacao local: 592 testes de aplicativo/dominio, 111 testes PostgreSQL, build, lint direcionado e typecheck estrito do adaptador passaram. O frontend tem 50 diagnosticos anteriores e os mesmos 50 na comparacao; nenhum introduzido. Interface demonstrativa conferida em desktop e celular 390px. A revisao independente sera registrada na especificacao business-ai-routing.
 
-Publicacao desta correcao ainda pendente: migracao 20261203133929_business_ai_routing_and_daily_pending.sql, funcao business-ai e frontend. Aplicar a configuracao de agente explicitamente aprovada no mesmo processo. O webhook Telegram ja esta ativo em producao com @taskvisiovsbot; nao precisa de novo token ou vinculo.
+Publicacao desta correcao ainda pendente: migracao 20261203133929_business_ai_routing_and_daily_pending.sql, funcao business-ai e frontend. O usuario decidiu em 2026-12-03 manter a migracao apenas local, sem supabase db push, enquanto o codigo fica no GitHub na branch fix/business-ai-routing; producao mantem o esquema atual. Aplicar a configuracao de agente explicitamente aprovada no mesmo processo quando a publicacao for autorizada. O webhook Telegram ja esta ativo em producao com @taskvisiovsbot; nao precisa de novo token ou vinculo.
 
 Nao foram consumidos tokens reais OpenAI nem enviados comandos/mensagens Telegram nos testes locais. A disponibilidade do modelo na conta e a qualidade de sua resposta precisam ser confirmadas em uma nova consulta real apos a ativacao. As evidencias de teste nao equivalem a uma promessa de economia medida.
 
