@@ -77,4 +77,4 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6
 **Tests**: Independent verifier plus isolated regression sensor
 **Gate**: Build
 **Done when**: All criteria locally verified; live requests/billing and publication clearly distinguished.
-**Status**: Pending
+**Status**: Implementation and author gates complete; docs/business-ai-routing.md records the exact production failure, approved configuration, local routing rules/budgets, scoped daily sources and honest usage/activation limits. Fresh independent verification is the final acceptance gate and runs next. 592 app/domain tests and 111 database tests passed; no paid API or real Telegram test message sent.
