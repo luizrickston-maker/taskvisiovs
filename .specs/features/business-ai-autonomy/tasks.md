@@ -79,7 +79,7 @@ T5 -> T6
 **Tests**: integration for JSON errors/success and no client token replay
 **Gate**: Quick
 **Done when**: Server response is rendered and existing action dispatcher is not replayed.
-**Status**: Pending
+**Status**: Complete. Client tests assert server endpoint/body, removal of legacy tokens, HTTP-200 error handling and explicit unknown-outcome message. The business chat no longer invokes processAiResponse on successful server replies. 22 focused tests pass.
 
 ### T6: Telegram settings and coverage report
 

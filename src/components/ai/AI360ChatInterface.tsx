@@ -128,7 +128,6 @@ export function AI360ChatInterface({ agentId: propAgentId }: AI360ChatInterfaceP
   const queryClient = useQueryClient();
 
   const {
-    processAiResponse,
     pendingAction: dispatcherPendingAction,
     confirmAction: dispatcherConfirmAction,
     cancelAction: dispatcherCancelAction,
@@ -233,19 +232,7 @@ export function AI360ChatInterface({ agentId: propAgentId }: AI360ChatInterfaceP
             content: fullContent,
           });
 
-          // Handle all action tokens via central dispatcher
-          await processAiResponse(fullContent);
-
-          // Legacy: also check REQUEST_DELETE for inline confirm UI
-          const deleteMatch = fullContent.match(/\[REQUEST_DELETE: type=(.+), id=(.+), name="(.+)"\]/);
-          if (deleteMatch) {
-            setPendingAction({
-              type: deleteMatch[1].trim(),
-              id: deleteMatch[2].trim(),
-              name: deleteMatch[3].trim(),
-              messageIndex: newMessages.length
-            });
-          }
+          // Tools have already run on the server; do not replay legacy tokens.
         },
 
           onError: (err) => {
@@ -258,7 +245,7 @@ export function AI360ChatInterface({ agentId: propAgentId }: AI360ChatInterfaceP
       setError(err.message);
       toast.error('Erro ao iniciar conversa');
     }
-  }, [input, messages, selectedAgentId, isPending, askAgent, activeConversationId, createConversation, addMessage, processAiResponse]);
+  }, [input, messages, selectedAgentId, isPending, askAgent, activeConversationId, createConversation, addMessage]);
 
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

@@ -1,12 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { askBusinessAI } from '@/lib/business-ai-client';
 import type { 
   AI360ContextSummary, 
   AIAgent, 
   AIAgentCreate, 
   AIAgentUpdate,
-  ChatMessage,
-  ChatError 
+  ChatMessage
 } from '@/types/ai';
 
 // =====================================================
@@ -285,7 +285,7 @@ export function useSetDefaultAgent() {
 }
 
 // =====================================================
-// Chat with AI Agent (Streaming)
+// Chat with server-side business operations
 // =====================================================
 
 interface AskAI360Params {
@@ -296,7 +296,7 @@ interface AskAI360Params {
 }
 
 /**
- * Sends a chat request to the AI 360 Agent with streaming support
+ * Sends a request to the server-side business agent.
  */
 async function askAI360Agent({
   messages,
@@ -310,84 +310,22 @@ async function askAI360Agent({
     throw new Error('Usuário não autenticado');
   }
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const response = await fetch(`${supabaseUrl}/functions/v1/ai-360-agent`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token}`,
-      'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    },
-    body: JSON.stringify({
-      messages,
-      agent_id: agentId,
-    }),
+  const input = [...messages].reverse().find(message => message.role === 'user')?.content || '';
+  const text = await askBusinessAI({
+    url: import.meta.env.VITE_SUPABASE_URL,
+    publicKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    token: session.access_token,
+    input,
+    requestId: crypto.randomUUID(),
+    agentId,
     signal,
   });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({})) as ChatError;
-    
-    if (response.status === 429) {
-      throw new Error(errorData.error || 'Limite de requisições excedido. Aguarde alguns minutos.');
-    }
-    if (response.status === 402) {
-      throw new Error(errorData.error || 'Créditos de IA esgotados.');
-    }
-    if (response.status === 401) {
-      throw new Error(errorData.error || 'Sessão expirada. Faça login novamente.');
-    }
-    
-    throw new Error(errorData.error || 'Erro ao processar solicitação de IA');
-  }
-
-  // Handle streaming response
-  const reader = response.body?.getReader();
-  if (!reader) {
-    throw new Error('Resposta inválida do servidor');
-  }
-
-  const decoder = new TextDecoder();
-  let fullContent = '';
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      
-      if (done) break;
-
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split('\n');
-
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const data = line.slice(6);
-          
-          if (data === '[DONE]') continue;
-          
-          try {
-            const parsed = JSON.parse(data);
-            const content = parsed.choices?.[0]?.delta?.content;
-            
-            if (content) {
-              fullContent += content;
-              onChunk?.(content);
-            }
-          } catch {
-            // Skip non-JSON lines
-          }
-        }
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  return fullContent;
+  onChunk?.(text);
+  return text;
 }
 
 /**
- * Hook for sending messages to the AI 360 Agent with streaming
+ * Hook for sending messages to the business agent.
  */
 export function useAskAI360Agent() {
   const queryClient = useQueryClient();
@@ -397,7 +335,7 @@ export function useAskAI360Agent() {
     onSuccess: () => {
       // Optionally invalidate context after successful chat
       // to refresh data if AI made suggestions
-      queryClient.invalidateQueries({ queryKey: ai360Keys.context() });
+      queryClient.invalidateQueries();
     },
   });
 }
