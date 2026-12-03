@@ -66,7 +66,7 @@ T7
 **Tests**: canva.test.ts injected provider outcomes
 **Gate**: Quick
 **Done when**: MCP-03 transport and failure cases pass without tool execution.
-**Status**: Pending
+**Status**: Complete. Six transport tests pass, covering JSON/SSE initialize-notify-list lifecycle, session headers, actual paginated tool outcomes, provider refusal, RPC identity/error validation, trusted metadata and token exchange/expiry. All assertions in canva.test.ts map to MCP-01/03/05; no write tool is invoked. Targeted lint passed. Official metadata endpoints were probed without authentication; no account credentials used.
 
 ### T5: Authorized OAuth endpoint
 **What**: Start, complete, status, check and disconnect handler wired to authenticated actors and private storage.
