@@ -1,0 +1,36 @@
+{
+  "desktop": {
+    "width": 1440,
+    "scrollWidth": 1432,
+    "headings": [
+      "Automações",
+      " Conexões",
+      "Canva",
+      " Adobe Frame.ioChapada Digital",
+      " Automações disponíveis",
+      "Produção de vídeo · Frame.io",
+      " Cliente novo",
+      " Projeto de vídeo"
+    ]
+  },
+  "mcpFilter": {
+    "articles": [
+      "Canva"
+    ],
+    "formsPresent": true
+  },
+  "mobile": {
+    "width": 390,
+    "scrollWidth": 390,
+    "catalogColumns": "358px"
+  },
+  "dialog": {
+    "width": 390,
+    "scrollWidth": 390,
+    "left": 16,
+    "right": 374,
+    "height": 564,
+    "overflow": "auto",
+    "text": "Conectar Canva via MCP\n\nConfigure o aplicativo uma vez. Depois, cada usuário autoriza sua própria conta na tela do Canva.\n\nCrie um app no portal de desenvolvedores do Canva e habilite o Canva MCP.\nRegistre a URL de retorno abaixo e configure o Client ID e o segredo nos segredos do servidor TaskVision.\nCada usuário precisa autorizar sua própria conta Canva. As ferramentas respeitam as permissões dessa conta.\nDados para configuração\n\nEnquanto a configuração e a autorização não forem concluídas, a conexão ainda não está ativa.\n\nGuia oficial do Canva\nEntendi\nClose"
+  }
+}

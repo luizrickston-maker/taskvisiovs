@@ -35,6 +35,6 @@ Esta entrega conecta e descobre ferramentas. Nao executa `tools/call`, nao adici
 
 ## Verificacao
 
-559 testes de app/dominio e 106 testes PostgreSQL passaram; build, lint dos modulos alterados e typecheck do adaptador passaram. Frontend: 50 erros preexistentes na base e os mesmos 50 nesta mudanca, sem novos diagnosticos. Previa isolada com dados demonstrativos foi conferida em desktop e celular de 390px; nao executa integracoes reais. A revisao independente e registrada em `.specs/features/automation-connections-hub/validation.md`.
+561 testes de app/dominio e 106 testes PostgreSQL passaram; build, lint dos modulos alterados e typecheck do adaptador passaram. Frontend: 50 erros preexistentes na base e os mesmos 50 nesta mudanca, sem novos diagnosticos. Previa isolada com dados demonstrativos foi conferida em desktop e celular de 390px; nao executa integracoes reais. A revisao independente aprovou 15 criterios e detectou sete alteracoes de comportamento em copia isolada, conforme `.specs/features/automation-connections-hub/validation.md`.
 
 Fontes oficiais: [acesso e permissoes](https://www.canva.dev/docs/apps/mcp/access/), [configuracao](https://www.canva.dev/docs/apps/quickstart/) e [transporte MCP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports).

@@ -55,21 +55,21 @@ Expanded after the user's clarification; see tasks.md. T1 catalog complete; T2 p
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| HUB-01 | Catalog and workflows | Execute | Implementing |
+| HUB-01 | Catalog and workflows | Execute | Verified |
 | HUB-02 | Search and type | Execute | Verified |
 | HUB-03 | Empty results | Execute | Verified |
 | HUB-04 | Canva setup | Execute | Verified |
-| HUB-05 | Native integration | Execute | Implementing |
-| HUB-06 | Existing workflows | Execute | Implementing |
-| HUB-07 | Admin access | Execute | Implementing |
-| HUB-08 | Responsive accessibility | Execute | Implementing |
-| MCP-01 | OAuth initiation | Execute | Pending |
-| MCP-02 | Authorization binding | Execute | Pending |
-| MCP-03 | MCP discovery | Execute | Pending |
-| MCP-04 | Credentials isolation | Execute | Pending |
-| MCP-05 | Recheck and refresh | Execute | Pending |
-| MCP-06 | Disconnect | Execute | Pending |
-| MCP-07 | UI lifecycle | Execute | Pending |
+| HUB-05 | Native integration | Execute | Verified |
+| HUB-06 | Existing workflows | Execute | Verified |
+| HUB-07 | Admin access | Execute | Verified |
+| HUB-08 | Responsive accessibility | Execute | Verified |
+| MCP-01 | OAuth initiation | Execute | Verified |
+| MCP-02 | Authorization binding | Execute | Verified |
+| MCP-03 | MCP discovery | Execute | Verified |
+| MCP-04 | Credentials isolation | Execute | Verified |
+| MCP-05 | Recheck and refresh | Execute | Verified |
+| MCP-06 | Disconnect | Execute | Verified |
+| MCP-07 | UI lifecycle | Execute | Verified |
 
 ## Sources
 

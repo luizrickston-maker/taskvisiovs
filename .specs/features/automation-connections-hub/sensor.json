@@ -1,0 +1,98 @@
+{
+  "results": [
+    {
+      "name": "admin refusal",
+      "file": "supabase/functions/_shared/mcp/handler.ts",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × MCP authorized connection lifecycle > MCP-02: missing authentication and non-admin requests do not reach storage or Canva 9ms",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 11 passed (12)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  supabase/functions/_shared/mcp/handler.test.ts > MCP authorized connection lifecycle > MCP-02: missing authentication and non-admin requests do not reach storage or Canva"
+      ]
+    },
+    {
+      "name": "PKCE method",
+      "file": "supabase/functions/_shared/mcp/handler.ts",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × MCP authorized connection lifecycle > MCP-01: starts PKCE with expiring hashed state bound to actor and no verifier/client secret exposure 18ms",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 11 passed (12)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  supabase/functions/_shared/mcp/handler.test.ts > MCP authorized connection lifecycle > MCP-01: starts PKCE with expiring hashed state bound to actor and no verifier/client secret exposure"
+      ]
+    },
+    {
+      "name": "PKCE verifier binding",
+      "file": "supabase/functions/_shared/mcp/handler.ts",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × MCP authorized connection lifecycle > MCP-03: valid completion discovers tools before safe success and cannot be replayed 10ms",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 11 passed (12)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  supabase/functions/_shared/mcp/handler.test.ts > MCP authorized connection lifecycle > MCP-03: valid completion discovers tools before safe success and cannot be replayed"
+      ]
+    },
+    {
+      "name": "SSE response handling",
+      "file": "supabase/functions/_shared/mcp/canva.ts",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × Canva MCP transport > MCP-03: initializes, notifies and discovers paginated tools over SSE=true 4ms",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 5 passed (6)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  supabase/functions/_shared/mcp/canva.test.ts > Canva MCP transport > MCP-03: initializes, notifies and discovers paginated tools over SSE=true"
+      ]
+    },
+    {
+      "name": "browser actor binding",
+      "file": "src/pages/Auth/CanvaCallbackPage.tsx",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × Canva callback lifecycle > MCP-07: refuses wrong-user browser state without server calls 1016ms",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 7 passed (8)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  src/pages/Auth/CanvaCallbackPage.test.tsx > Canva callback lifecycle > MCP-07: refuses wrong-user browser state without server calls"
+      ]
+    },
+    {
+      "name": "refresh exclusion",
+      "file": "supabase/functions/_shared/mcp/handler.ts",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × MCP authorized connection lifecycle > MCP-05: concurrent refresh refuses without provider calls; revoked tokens require reconnect 3ms",
+        " Test Files  1 failed (1)",
+        "      Tests  2 failed | 10 passed (12)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  supabase/functions/_shared/mcp/handler.test.ts > MCP authorized connection lifecycle > MCP-05: refreshes expiring tokens under lease and persists rotation before discovery",
+        " FAIL  supabase/functions/_shared/mcp/handler.test.ts > MCP authorized connection lifecycle > MCP-05: concurrent refresh refuses without provider calls; revoked tokens require reconnect"
+      ]
+    },
+    {
+      "name": "persisted state ownership",
+      "file": "supabase/migrations/20261203110533_mcp_canva_connections.sql",
+      "killed": true,
+      "exit": 1,
+      "summary": [
+        "   × MCP protected persistence > MCP-02: state is bound to actor/workspace and consumed once 22ms",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 6 passed (7)",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  tests/db/mcp-connections.test.ts > MCP protected persistence > MCP-02: state is bound to actor/workspace and consumed once"
+      ]
+    }
+  ],
+  "realTrackedStatusBefore": "",
+  "realTrackedStatusAfter": ""
+}

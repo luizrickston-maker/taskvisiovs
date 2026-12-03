@@ -18,17 +18,9 @@
 
 ## Execution Plan
 
-### Phase 1: Catalog
-
-T1 -> T2
-
-### Phase 2: Connection
-
-T3 -> T4 -> T5 -> T6
-
-### Phase 3: Acceptance
-
-T7
+```text
+T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7
+```
 
 ## Task Breakdown
 
@@ -93,8 +85,8 @@ T7
 **Tests**: Full regression, independent spec review and isolated discrimination sensor
 **Gate**: Build
 **Done when**: All local criteria verified; external activation and live acceptance gaps explicitly stated.
-**Status**: Implementation and local gates complete. Activation documentation names the pending credentials and publication; 559 app/domain tests, 106 database tests, build and targeted lint pass. Baseline comparison introduces zero frontend diagnostics. Independent Verifier is the closing gate and runs next, with spec-anchored evidence and an isolated regression sensor. No production mutation was performed.
+**Status**: Complete. Independent PASS in validation.md, 15 criteria, seven isolated mutations detected. Final full app suite: 561 passed; database suite: 106 passed. Build, lint and backend adapter typecheck passed. Activation documentation names pending credentials, publication and live authorization. Baseline comparison introduces zero frontend diagnostics. No production mutation was performed.
 
 ### Follow-up: Configuration removal
 
-Root review found that a stored valid row could retain a connected label after server credentials were removed. Backend status and UI now both prioritize configured=false. Two added MCP-07 regressions assert disconnected/setup state and refusal of check calls. Focused gate required before commit; independent verifier notified.
+Root review found that a stored valid row could retain a connected label after server credentials were removed. Backend status and UI now both prioritize configured=false. Two added MCP-07 regressions assert disconnected/setup state and refusal of check calls. Focused 23-test gate and lint passed; fix committed in 3b16aea and included in independent PASS.
