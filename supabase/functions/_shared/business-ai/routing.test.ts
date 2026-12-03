@@ -61,10 +61,16 @@ describe('business AI rotation',()=>{
     expect(isCaixaRequest('resumo de movimentação do caixa')).toBe(true);
     expect(isCaixaRequest('me mostra o caixa')).toBe(true);
     expect(isCaixaRequest('fecha o caixa')).toBe(true);
+    expect(isCaixaRequest('saldo')).toBe(true);
     expect(isCaixaRequest('Bom dia')).toBe(false);
     expect(isCaixaRequest('Crie uma tarefa para o cliente')).toBe(false);
     expect(isCaixaRequest('Liste os clientes ativos')).toBe(false);
     expect(isCaixaRequest('Pague a conta do caixa')).toBe(false);
+    expect(isCaixaRequest('excluir o caixa de hoje')).toBe(false);
+    expect(isCaixaRequest('pagar a conta do caixa hoje')).toBe(false);
+    expect(isCaixaRequest('transferir saldo para o caixa hoje')).toBe(false);
+    expect(isCaixaRequest('caixa')).toBe(false);
+    expect(isCaixaRequest('movimentacao de ontem')).toBe(false);
     expect(isDailyPendingRequest('Como está o caixa hoje')).toBe(false);
   });
 });

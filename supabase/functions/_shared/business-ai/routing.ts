@@ -34,7 +34,7 @@ export function isDailyPendingRequest(input: string): boolean {
 }
 export function isCaixaRequest(input: string): boolean {
   const text = normalized(input);
-  if (/\b(crie|criar|exclua|apague|conclua|marque|pague|cancele|registre|registrar|adicione|adicionar|atualize|atualizar|transfira|lanca|lancar)\b/.test(text)) return false;
+  if (/\b(crie|criar|exclua|excluir|apague|apagar|conclua|concluir|marque|marcar|pague|pagar|cancele|cancelar|registre|registrar|adicione|adicionar|atualize|atualizar|transfira|transferir|lanca|lancar)\b/.test(text)) return false;
   if (!/\b(caixa|saldo|movimentacao|extrato)\b/.test(text)) return false;
   return /\b(como|qual|quanto|resumo|fechamento|o que|esta|hoje|saldo|extrato|mostra|mostre|veja|fecha|situacao|posicao)\b/.test(text);
 }
