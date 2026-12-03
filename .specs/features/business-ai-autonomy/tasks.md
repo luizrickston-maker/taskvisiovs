@@ -19,6 +19,8 @@ User authorization: implement autonomy; Telegram selected. Use existing local to
 | Full | Database | npm.cmd run test:db |
 | Build | Completion | npm.cmd test; npm.cmd run build; npx.cmd tsc -p tsconfig.app.json --noEmit; targeted eslint |
 
+The existing project typecheck reports baseline diagnostics. Compare using `node scripts/check-business-ai-types.mjs`; completion requires zero introduced diagnostics, not suppression of existing unrelated errors.
+
 ## Execution Plan
 
 ### Phase 1: Data and server
@@ -28,6 +30,10 @@ T1 -> T2 -> T3 -> T4
 ### Phase 2: App integration
 
 T5 -> T6
+
+### Phase 3: Specialized business workflows
+
+T7 -> T8
 
 ## Task Breakdown
 
@@ -89,6 +95,26 @@ T5 -> T6
 **Tests**: UI unit tests; full build/regression suite
 **Gate**: Build
 **Done when**: Pairing/revoke/error states pass and capability/deployment documentation is accurate.
+**Status**: Complete. Four channel UI tests passed; full app suite 513 passed; production build passed; targeted new-module ESLint passed. UI-02 evidence: BusinessAIChannels.test.tsx assertions on the link, revoke request, error alert and recorded failure. TypeScript baseline comparison is tracked separately.
+
+### T7: External function delegation
+
+**What**: One-use body-bound authorization tickets and adapters for the real business integrations.
+**Where**: supabase/functions/_shared/business-ai/function-user.ts
+**Depends on**: T6
+**Tests**: integration, SQL tickets and shared integration payload tests
+**Gate**: Full
+**Done when**: Wrong-function/body/foreign-workspace calls fail, completed calls are not replayed, existing integrations accept valid server delegation.
+**Status**: Pending
+
+### T8: Atomic workflows and final capability coverage
+
+**What**: Import planning, process delegation and manual charge settlement with accurate coverage documentation.
+**Where**: supabase/migrations/20261203005145_business_ai_function_tickets.sql
+**Depends on**: T7
+**Tests**: integration on real local PostgreSQL
+**Gate**: Build
+**Done when**: Financial/workflow results persist atomically; external activation steps and remaining capability gaps are explicit.
 **Status**: Pending
 
 ## Diagram-Definition Cross-Check

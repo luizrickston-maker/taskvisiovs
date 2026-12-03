@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AiAgentCard } from '@/components/ai/AiAgentCard';
 import { AiAgentForm } from '@/components/ai/AiAgentForm';
 import { ApiKeyManager } from '@/components/ai/ApiKeyManager';
+import { BusinessAIChannels } from '@/components/ai/BusinessAIChannels';
 import {
   useAiAgents,
   useCreateAiAgent,
@@ -225,6 +226,8 @@ export default function AiAgentsManagerPage() {
           </CardContent>
         </Card>
       </div>
+
+      <BusinessAIChannels />
 
       {/* Main Content with Tabs */}
       <Card className="glass-card">

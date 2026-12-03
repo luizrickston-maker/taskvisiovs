@@ -41,6 +41,8 @@ Open questions: none; defaults above cover remaining choices. The capability inv
 3. WHEN a tool call is retried within the same run THEN the system SHALL return the recorded result without repeating its mutation. (AUTO-03)
 4. WHEN the provider requests tools THEN the system SHALL execute bounded tool rounds and provide actual tool results before generating a final answer. (AUTO-04)
 5. IF a provider or tool fails THEN the system SHALL record failure and return a failure result instead of claiming success. (AUTO-05)
+6. WHEN an external business integration is requested THEN the system SHALL authorize a single-use ticket bound to its function, body and workspace before invoking the existing function. (AUTO-06)
+7. WHEN a manual charge settlement is requested THEN the system SHALL persist payment, cash entry and allocation in one transaction without duplicating a previously paid charge. (AUTO-07)
 
 ### P1: Telegram
 
@@ -74,6 +76,8 @@ Open questions: none; defaults above cover remaining choices. The capability inv
 | AUTO-03 | Idempotency | Execute | Implementing |
 | AUTO-04 | Tool loop | Execute | Implementing |
 | AUTO-05 | Failure reporting | Execute | Implementing |
+| AUTO-06 | External integrations | Execute | Implementing |
+| AUTO-07 | Atomic financial workflows | Execute | Implementing |
 | TG-01 | Pairing | Execute | Implementing |
 | TG-02 | Webhook verification | Execute | Implementing |
 | TG-03 | Shared executor | Execute | Implementing |
