@@ -58,7 +58,9 @@ O modelo e instruido a informar capacidades indisponiveis. A autonomia elimina c
 
 ## Ativacao
 
-Depois de revisar a mudanca e autorizar publicacao:
+Publicacao autorizada e realizada em 2026-12-02 (America/Sao_Paulo), release `13b739c`: as duas migracoes e as nove funcoes estao publicadas; frontend em https://taskvisiovs.vercel.app, com sucesso de producao confirmado pelo GitHub/Vercel. Rotas sem autenticacao retornam 401. Os segredos e o webhook do Telegram ainda estao pendentes; o canal nao esta ativo e nao houve teste real de operacao empresarial pelo bot.
+
+Procedimento de ativacao (itens 1, 2 e publicacao do frontend ja realizados nesta release):
 
 1. Aplicar as migracoes `20261203003647_business_ai_autonomy.sql` e `20261203005145_business_ai_function_tickets.sql` pelo processo habitual.
 2. Publicar `business-ai` e republicar: `create-client-charge`, `send-charge-now`, `create-collaborator`, `invite-client-user`, `generate-client-portal-link`, `generate-briefing-magic-link`, `generate-video-briefing-magic-link`, `frameio-create-structure`.
