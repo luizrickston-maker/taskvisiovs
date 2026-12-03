@@ -84,7 +84,7 @@ T7
 **Tests**: Hook/card/callback DOM tests and route smoke
 **Gate**: Build
 **Done when**: MCP-07 lifecycle and real connection actions pass.
-**Status**: Pending
+**Status**: Complete. Full regression: 559 app/domain tests and 106 scratch PostgreSQL tests pass; build and targeted lint pass. Frontend comparison against active main (9527ca4): 50 baseline diagnostics, 50 current, zero introduced. New UI assertions map connection actions/cache changes to MCP-05/06/07, StrictMode exactly-one callback invocation with original workspace to MCP-07, and state/user/cancellation/code/error refusal to MCP-02/07. Existing assertions are preserved; one unsupported test-library matcher was replaced by equivalent count plus payload assertions. Mobile preview remains 390px wide, with dialog bounds 16..374 and height 564px; filters preserve workflow forms. React checklist: derived state, unconditional hooks, scoped query keys, named controls/dialog, no secrets in fields, callback effect reuses a promise in StrictMode.
 
 ### T7: Activation documentation and independent acceptance
 **What**: Record configuration requirements, complete verification and preserve project handoff.

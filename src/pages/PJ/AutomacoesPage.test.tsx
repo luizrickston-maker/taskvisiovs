@@ -57,6 +57,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/hooks/useFrameioConnection', () => ({
   useFrameioConnection: connectionHook,
 }));
+vi.mock('@/hooks/useCanvaConnection', () => ({
+  useCanvaConnection: () => ({ data: { configured: false, status: 'disconnected', tools: [] }, isLoading: false, error: null, retry: vi.fn(), act: vi.fn(), actionPending: false, actionError: null }),
+}));
 vi.mock('@/hooks/useFrameioCreateStructure', () => ({
   useFrameioCreateStructure: mutationHook,
 }));

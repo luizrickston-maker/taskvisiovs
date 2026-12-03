@@ -124,3 +124,12 @@ describe('AppRoutes — /auth/frameio/callback', () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 });
+
+describe('AppRoutes — /auth/canva/callback', () => {
+  it('MCP-07: mounts the Canva callback and refuses missing state without invoking the server', async () => {
+    renderAt('/auth/canva/callback?code=code&state=invalid');
+    expect(await screen.findByText('Conexão com o Canva')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Autorização inválida');
+    expect(invoke).not.toHaveBeenCalled();
+  });
+});

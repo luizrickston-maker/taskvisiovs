@@ -69,6 +69,7 @@ const CollaboratorPortal = lazy(() => import("@/pages/PJ/CollaboratorPortal"));
 const ColaboratorAgendaPage = lazy(() => import("@/pages/colaborador/ColaboratorAgendaPage"));
 const AutomacoesPage = lazy(() => import("@/pages/PJ/AutomacoesPage"));
 const FrameioCallbackPage = lazy(() => import("@/pages/Auth/FrameioCallbackPage"));
+const CanvaCallbackPage = lazy(() => import("@/pages/Auth/CanvaCallbackPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -138,6 +139,7 @@ export function AppRoutes() {
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/auth/frameio/callback" element={<FrameioCallbackPage />} />
+              <Route path="/auth/canva/callback" element={<CanvaCallbackPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/" element={<RootRedirect />} />
               {/* Removed individual top-level /colaborador route to use AppLayout instead */}

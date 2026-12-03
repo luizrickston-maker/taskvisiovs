@@ -12,6 +12,7 @@ import {
 } from '@/hooks/useFrameioCreateStructure';
 import { FrameioConnectionCard } from '@/components/automacoes/FrameioConnectionCard';
 import { ConnectionsCatalog } from '@/components/automacoes/ConnectionsCatalog';
+import { CanvaConnectionCard } from '@/components/automacoes/CanvaConnectionCard';
 import {
   ClientStructureForm,
   type ClientOption,
@@ -111,7 +112,7 @@ export default function AutomacoesPage() {
 
       {canManage && (
         <>
-          <ConnectionsCatalog frameioCard={
+          <ConnectionsCatalog canvaCard={<CanvaConnectionCard />} frameioCard={
             <FrameioConnectionCard
               connection={connection.connection}
               isLoading={loading}

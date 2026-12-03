@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { ExternalLink, Palette, PlugZap, Search, Video } from 'lucide-react';
+import { Palette, PlugZap, Search, Video } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { CanvaSetup } from './CanvaSetup';
 import { Input } from '@/components/ui/input';
 
 type ConnectionType = 'all' | 'mcp' | 'native';
@@ -36,35 +36,13 @@ function CanvaConnectionCard() {
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">Conecte sua conta para preparar as próximas automações de design.</p>
-        <Dialog>
-          <DialogTrigger asChild><Button variant="outline" className="w-full">Configurar Canva</Button></DialogTrigger>
-          <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Conectar Canva via MCP</DialogTitle>
-              <DialogDescription>O Canva será a primeira conexão MCP desta central. A configuração e a autorização da conta são necessárias antes de executar automações.</DialogDescription>
-            </DialogHeader>
-            <ol className="list-decimal space-y-3 pl-5 text-sm">
-              <li>Crie um app no portal de desenvolvedores do Canva e habilite o Canva MCP.</li>
-              <li>Configure o cliente OAuth e a URL de retorno no servidor do TaskVision. O segredo do app deve ficar somente no servidor.</li>
-              <li>Cada usuário precisa autorizar sua própria conta Canva. As ferramentas respeitam as permissões dessa conta.</li>
-            </ol>
-            <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
-              <p className="font-medium">Servidor MCP oficial</p>
-              <code className="block break-all text-xs">https://api.canva.com/connect/v1/mcp</code>
-            </div>
-            <p className="text-sm text-muted-foreground">Nesta etapa, a conexão ainda não está ativa. A autorização e a execução de ferramentas Canva serão habilitadas após a implementação do fluxo OAuth.</p>
-            <Button asChild variant="outline">
-              <a href="https://www.canva.dev/docs/apps/mcp/access/" target="_blank" rel="noopener noreferrer">Guia oficial do Canva <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" /></a>
-            </Button>
-            <DialogClose asChild><Button>Entendi</Button></DialogClose>
-          </DialogContent>
-        </Dialog>
+        <CanvaSetup />
       </CardContent>
     </Card>
   );
 }
 
-export function ConnectionsCatalog({ frameioCard }: { frameioCard: ReactNode }) {
+export function ConnectionsCatalog({ frameioCard, canvaCard }: { frameioCard: ReactNode; canvaCard?: ReactNode }) {
   const [search, setSearch] = useState('');
   const [type, setType] = useState<ConnectionType>('all');
   const visible = connections.filter((connection) =>
@@ -97,7 +75,7 @@ export function ConnectionsCatalog({ frameioCard }: { frameioCard: ReactNode }) 
               {connection.type === 'mcp' ? <PlugZap className="h-3 w-3" aria-hidden="true" /> : <Video className="h-3 w-3" aria-hidden="true" />}
               {connection.type === 'mcp' ? 'MCP' : 'Integração nativa'}
             </Badge>
-            {connection.id === 'canva' ? <CanvaConnectionCard /> : frameioCard}
+            {connection.id === 'canva' ? canvaCard ?? <CanvaConnectionCard /> : frameioCard}
           </article>
         ))}
       </div>
