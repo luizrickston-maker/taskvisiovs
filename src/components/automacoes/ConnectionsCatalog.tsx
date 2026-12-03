@@ -23,7 +23,7 @@ const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036
 
 function CanvaConnectionCard() {
   return (
-    <Card className="h-full">
+    <Card className="flex-1">
       <CardHeader>
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
@@ -92,7 +92,7 @@ export function ConnectionsCatalog({ frameioCard }: { frameioCard: ReactNode }) 
       <p className="text-xs text-muted-foreground" role="status">{visible.length} de {connections.length} conexões no catálogo</p>
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         {visible.map((connection) => (
-          <article key={connection.id} aria-label={connection.name} className="min-w-0 space-y-2">
+          <article key={connection.id} aria-label={connection.name} className="flex min-w-0 flex-col gap-2">
             <Badge variant="secondary" className="gap-1.5">
               {connection.type === 'mcp' ? <PlugZap className="h-3 w-3" aria-hidden="true" /> : <Video className="h-3 w-3" aria-hidden="true" />}
               {connection.type === 'mcp' ? 'MCP' : 'Integração nativa'}

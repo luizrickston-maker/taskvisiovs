@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -77,6 +77,39 @@ function renderPage() {
 const hasConnect = () => !!screen.queryByRole('button', { name: 'Conectar Frame.io' });
 const hasClientForm = () => !!screen.queryByRole('button', { name: /Criar estrutura/ });
 const hasVideoForm = () => !!screen.queryByRole('button', { name: /Criar projeto de vídeo/ });
+
+describe('AutomacoesPage — central de conexões', () => {
+  it('HUB-01/HUB-06: separates catalog from connected Frame.io execution workflows', async () => {
+    renderPage();
+    const catalog = await screen.findByRole('region', { name: 'Conexões' });
+    const workflows = screen.getByRole('region', { name: 'Automações disponíveis' });
+    expect(within(catalog).getByRole('button', { name: 'Configurar Canva' })).toBeInTheDocument();
+    expect(within(catalog).queryByRole('button', { name: 'Criar estrutura' })).not.toBeInTheDocument();
+    expect(within(workflows).getByRole('button', { name: 'Criar estrutura' })).toBeInTheDocument();
+    expect(within(workflows).getByRole('button', { name: 'Criar projeto de vídeo' })).toBeInTheDocument();
+    fireEvent.click(within(catalog).getByRole('button', { name: 'MCP' }));
+    expect(within(workflows).getByRole('button', { name: 'Criar estrutura' })).toBeInTheDocument();
+  });
+
+  it('HUB-05: Frame.io loading does not prevent Canva setup', async () => {
+    state.connection = { connection: undefined, isLoading: true, error: null };
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Configurar Canva' })).toBeInTheDocument();
+    expect(hasClientForm()).toBe(false);
+    expect(hasConnect()).toBe(false);
+  });
+
+  it('HUB-07: non-admins see no connection catalog or execution controls', async () => {
+    state.admin = false;
+    renderPage();
+    expect(await screen.findByText('Sem acesso')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Configurar Canva' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Conexões' })).not.toBeInTheDocument();
+    expect(hasConnect()).toBe(false);
+    expect(hasClientForm()).toBe(false);
+    expect(hasVideoForm()).toBe(false);
+  });
+});
 
 beforeEach(() => {
   state.admin = true;

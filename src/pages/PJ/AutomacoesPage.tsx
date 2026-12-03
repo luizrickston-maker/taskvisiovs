@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { Loader2, ShieldAlert, Zap } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkspaceAdmin } from '@/hooks/useWorkspaceAdmin';
@@ -11,6 +11,7 @@ import {
   type CreateStructureInput,
 } from '@/hooks/useFrameioCreateStructure';
 import { FrameioConnectionCard } from '@/components/automacoes/FrameioConnectionCard';
+import { ConnectionsCatalog } from '@/components/automacoes/ConnectionsCatalog';
 import {
   ClientStructureForm,
   type ClientOption,
@@ -87,11 +88,11 @@ export default function AutomacoesPage() {
   const frameioProjects = projectsQuery.data ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Automações</h1>
         <p className="text-sm text-muted-foreground">
-          Estruturas de pasta criadas no Adobe Frame.io com um clique.
+          Conecte seus aplicativos e centralize os fluxos de trabalho da sua empresa.
         </p>
       </div>
 
@@ -110,7 +111,26 @@ export default function AutomacoesPage() {
 
       {canManage && (
         <>
-          {loading && (
+          <ConnectionsCatalog frameioCard={
+            <FrameioConnectionCard
+              connection={connection.connection}
+              isLoading={loading}
+              error={connection.error}
+            />
+          } />
+
+          <section aria-labelledby="workflows-title" className="space-y-4">
+            <div>
+              <h2 id="workflows-title" className="flex items-center gap-2 text-lg font-semibold">
+                <Zap className="h-5 w-5" aria-hidden="true" /> Automações disponíveis
+              </h2>
+              <p className="text-sm text-muted-foreground">Escolha um fluxo para executar com os aplicativos conectados.</p>
+            </div>
+            <div className="rounded-lg border bg-muted/20 px-4 py-3">
+              <h3 className="text-sm font-medium">Produção de vídeo · Frame.io</h3>
+              <p className="text-xs text-muted-foreground">Estruture novos clientes e organize os materiais de cada vídeo.</p>
+            </div>
+            {loading && (
             <Card>
               <CardContent className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" /> Verificando conexão com o Frame.io
@@ -118,13 +138,7 @@ export default function AutomacoesPage() {
             </Card>
           )}
 
-          {!loading && (
-            <FrameioConnectionCard
-              connection={connection.connection}
-              isLoading={false}
-              error={connection.error}
-            >
-              {connection.connection?.status === 'connected' && (
+          {!loading && !connection.error && connection.connection?.status === 'connected' && (
                 <div className="space-y-4">
                   {/* Uma query que falha parecia idêntica à lista vazia: o usuário
                       via "nenhum cliente" e não tinha como saber se era dado ou
@@ -191,9 +205,15 @@ export default function AutomacoesPage() {
                     onRun={(input: VideoRunInput) => runVideo(input)}
                   />
                 </div>
-              )}
-            </FrameioConnectionCard>
           )}
+            {!loading && (connection.error || connection.connection?.status !== 'connected') && (
+              <Card>
+                <CardContent className="py-6 text-sm text-muted-foreground">
+                  Conecte o Frame.io na área de Conexões para usar estas automações.
+                </CardContent>
+              </Card>
+            )}
+          </section>
         </>
       )}
     </div>
