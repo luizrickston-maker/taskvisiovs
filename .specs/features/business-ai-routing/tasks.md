@@ -41,7 +41,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6
 **Tests**: tests/db/business-ai-routing.test.ts
 **Gate**: Full
 **Done when**: DAY-02/03/04 and RLS boundaries pass real PostgreSQL tests.
-**Status**: Pending
+**Status**: Complete. Five real PostgreSQL cases pass: exact empty/local date result; five-source due/overdue summary excluding done/future/foreign/personal rows; audit equality/count and conflict refusal; 100-row truncation with exact 115 total; actor/revoked/inactive/raw-delegate refusal. Assertions in business-ai-routing.test.ts map directly to DAY-02/03/04; metadata defaults [] and executor owner authenticated checked. No existing tests changed.
 
 ### T3: Provider and agent runtime
 **What**: Catalog constraints, daily initial tool result, tier output budgets and actual token usage capture.
