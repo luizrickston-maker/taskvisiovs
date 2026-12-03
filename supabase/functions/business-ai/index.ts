@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { createBusinessHandler, telegramChunks, type BusinessHTTPDeps } from '../_shared/business-ai/http.ts';
 import { type Turn } from '../_shared/business-ai/agent.ts';
 import { runConfiguredBusiness } from '../_shared/business-ai/engine.ts';
+import { buildHistory } from '../_shared/business-ai/history.ts';
 import { type RoutingStore, type RoutingAgent, type RoutingKey } from '../_shared/business-ai/routing.ts';
 import { integrationBody, redactIntegrationResult } from '../_shared/business-ai/integrations.ts';
 
@@ -81,8 +82,8 @@ const deps:BusinessHTTPDeps={
    return {id:row.id,kind:'new'};
  },
  run:async(actor,runId,input,agentId)=>{
-   const previous=checked(await service.from('business_ai_runs').select('input,response').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).eq('status','completed').order('created_at',{ascending:false}).limit(6)) ?? [];
-   const history:Turn[]=previous.reverse().flatMap(r=>[{role:'user' as const,content:r.input.slice(0,6000)},{role:'assistant' as const,content:(r.response || '').slice(0,6000)}]);
+   const previous=checked(await service.from('business_ai_runs').select('input,response').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).eq('status','completed').order('created_at',{ascending:false}).limit(12)) ?? [];
+   const history:Turn[]=buildHistory(previous);
    return runConfiguredBusiness(actor.userId,input,history,{
      configuration:routingStore,
      catalog:async()=>checked(await service.rpc('business_ai_catalog')),
