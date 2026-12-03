@@ -75,7 +75,7 @@ T7
 **Tests**: Shared handler tests and adapter typecheck
 **Gate**: Quick
 **Done when**: MCP-01/02/05/06 server behavior and adapter checks pass.
-**Status**: Pending
+**Status**: Complete. Eleven handler tests plus six transport tests pass; targeted ESLint and backend adapter TypeScript check pass with installed Supabase SDK types. Tests assert actual PKCE challenge/state binding, no unauthenticated exchange, discovery-before-persistence, safe status payload, exclusive refresh/rotation persistence, concurrent/stale refusal, scoped disconnect and failure redaction. They map to MCP-01..07; no test outside this scope. The adapter uses real getUser/admin membership, state RPCs and revision/lease filters. No live user authorization or remote publication performed.
 
 ### T6: Canva connection UI
 **What**: Real card, callback, connection hook and safe configuration states.

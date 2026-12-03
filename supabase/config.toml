@@ -4,6 +4,10 @@ project_id = "gvjvwirlgzrmmeekpyzh"
 [functions.business-ai]
 verify_jwt = false
 
+[functions.mcp-connections]
+# JWT and current workspace-admin membership are checked in the handler.
+verify_jwt = false
+
 # These functions validate user JWTs or single-use, body-bound server tickets.
 [functions.generate-client-portal-link]
 verify_jwt = false
