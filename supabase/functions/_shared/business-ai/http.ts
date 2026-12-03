@@ -53,7 +53,7 @@ export function createBusinessHandler(deps:BusinessHTTPDeps) {
    if(telegram) {
     const message=body.message;
     if(!Number.isSafeInteger(body.update_id) || !message || message.chat?.type!=='private' || message.from?.is_bot
-      || !Number.isSafeInteger(message.from?.id) || !Number.isSafeInteger(message.chat?.id)
+      || !message.from || !Number.isSafeInteger(message.from.id) || !Number.isSafeInteger(message.chat?.id)
       || message.from.id!==message.chat.id || typeof message.text!=='string') return json({ok:true,ignored:true});
     const sender=String(message.from.id),chat=String(message.chat.id),input=message.text.trim();
     const pairing=input.match(/^\/(?:start|vincular)(?:@\w+)?\s+([a-f0-9]{32})$/i);

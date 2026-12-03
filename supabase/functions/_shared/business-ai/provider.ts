@@ -8,6 +8,7 @@ export function buildProviderRequest(config: ProviderConfig, turns: Turn[]) {
   const provider = config.provider.toLowerCase();
   const native = provider !== 'openrouter';
   const model = native && config.model.includes('/') ? config.model.slice(config.model.indexOf('/') + 1) : config.model;
+  const headers:Record<string,string>=provider==='anthropic'?{'x-api-key':config.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'}:{Authorization:`Bearer ${config.key}`,'Content-Type':'application/json'};
   const tool=config.resources ? {...BUSINESS_TOOL,parameters:{...BUSINESS_TOOL.parameters,properties:{...BUSINESS_TOOL.parameters.properties,resource:{...BUSINESS_TOOL.parameters.properties.resource,enum:Object.keys(config.resources)}}}} : BUSINESS_TOOL;
   const system = `${config.prompt || ''}\n\n${BUSINESS_SYSTEM}\n${config.resources ? 'Catalogo real de recursos (somente estes nomes): '+JSON.stringify(config.resources) : ''}\nData atual: ${new Intl.DateTimeFormat('en-CA', { timeZone:'America/Sao_Paulo', year:'numeric',month:'2-digit',day:'2-digit' }).format(new Date())}`;
   const maxTokens=config.maxOutputTokens ?? 4096;
@@ -21,14 +22,14 @@ export function buildProviderRequest(config: ProviderConfig, turns: Turn[]) {
       if (messages.at(-1)?.role === role) messages.at(-1)!.content.push(...content);
       else messages.push({role,content});
     }
-    return { url:'https://api.anthropic.com/v1/messages', headers:{'x-api-key':config.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'}, body:{model,system,messages,max_tokens:maxTokens,...(config.conversationalOnly?{}:{tools:[{name:tool.name,description:tool.description,input_schema:tool.parameters}]})} };
+    return { url:'https://api.anthropic.com/v1/messages', headers, body:{model,system,messages,max_tokens:maxTokens,...(config.conversationalOnly?{}:{tools:[{name:tool.name,description:tool.description,input_schema:tool.parameters}]})} };
   }
   const urls: Record<string,string> = { openai:'https://api.openai.com/v1/chat/completions',google:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',gemini:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions' };
   if (!urls[provider]) throw new Error('Provedor de IA nao suportado.');
   const messages = [{role:'system',content:system}, ...turns.map(t => ({role:t.role,content:t.content || null,...(t.callId ? {tool_call_id:t.callId} : {}),...(t.calls ? {tool_calls:t.calls.map(c => ({id:c.id,type:'function',function:{name:c.name,arguments:JSON.stringify(c.arguments)}}))} : {})}))];
   const tokenLimit=provider==='openai'?{max_completion_tokens:maxTokens}:{max_tokens:maxTokens};
   const reasoning=provider==='openai' && /^gpt-5(?:[.-]|$)/.test(model)?{reasoning_effort:'low'}:{};
-  return { url:urls[provider],headers:{Authorization:`Bearer ${config.key}`,'Content-Type':'application/json'},body:{model,messages,stream:false,...tokenLimit,...reasoning,...(config.conversationalOnly?{}:{tools:[{type:'function',function:tool}]})} };
+  return { url:urls[provider],headers,body:{model,messages,stream:false,...tokenLimit,...reasoning,...(config.conversationalOnly?{}:{tools:[{type:'function',function:tool}]})} };
 }
 
 export function parseProviderResponse(provider: string, payload: unknown): { text:string; calls:ToolCall[] } {

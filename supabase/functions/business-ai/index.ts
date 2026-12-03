@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createBusinessHandler, telegramChunks, type Actor, type BusinessHTTPDeps } from '../_shared/business-ai/http.ts';
-import { runAgent, type Turn } from '../_shared/business-ai/agent.ts';
-import { completeProvider, type ProviderConfig } from '../_shared/business-ai/provider.ts';
+import { createBusinessHandler, telegramChunks, type BusinessHTTPDeps } from '../_shared/business-ai/http.ts';
+import { type Turn } from '../_shared/business-ai/agent.ts';
+import { runConfiguredBusiness } from '../_shared/business-ai/engine.ts';
+import { type RoutingStore, type RoutingAgent, type RoutingKey } from '../_shared/business-ai/routing.ts';
 import { integrationBody, redactIntegrationResult } from '../_shared/business-ai/integrations.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -16,18 +17,18 @@ function checked<T>(result:{data:T;error:{message:string}|null}):T {
 async function sha256(text:string) {
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
 }
-async function configuration(actor:Actor,agentId?:string):Promise<ProviderConfig> {
- let query=service.from('ai_agents').select('*').eq('user_id',actor.userId).eq('is_active',true);
- if(agentId) query=query.eq('id',agentId); else query=query.eq('is_default',true);
- const agent=checked(await query.maybeSingle());
- if(agentId && !agent) throw new Error('Agente nao encontrado ou inativo.');
- let key=null;
- if(agent?.api_key_id) key=checked(await service.from('ai_api_keys').select('provider,api_key').eq('id',agent.api_key_id).eq('user_id',actor.userId).eq('is_active',true).maybeSingle());
- if(!key) key=checked(await service.from('ai_api_keys').select('provider,api_key').eq('user_id',actor.userId).eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle());
- if(!key?.api_key) throw new Error('Cadastre uma chave de IA na sua conta em Agentes de IA.');
- const defaults:Record<string,string>={openai:'gpt-4o-mini',google:'gemini-2.5-flash',gemini:'gemini-2.5-flash',anthropic:'claude-sonnet-4-5',openrouter:'openai/gpt-4o-mini'};
- return {provider:key.provider,key:key.api_key,model:agent?.model_name || defaults[key.provider] || '',prompt:agent?.system_prompt};
-}
+const routingStore:RoutingStore={
+ agent:async(userId,agentId)=>{
+  let query=service.from('ai_agents').select('*').eq('user_id',userId).eq('is_active',true);
+  query=agentId?query.eq('id',agentId):query.eq('is_default',true);
+  return checked(await query.maybeSingle()) as RoutingAgent|null;
+ },
+ key:async(userId,keyId)=>{
+  let query=service.from('ai_api_keys').select('id,user_id,is_active,provider,api_key').eq('user_id',userId).eq('is_active',true);
+  query=keyId?query.eq('id',keyId):query.order('created_at',{ascending:false}).limit(1);
+  return checked(await query.maybeSingle()) as RoutingKey|null;
+ },
+};
 const deps:BusinessHTTPDeps={
  webhookSecret:Deno.env.get('TELEGRAM_WEBHOOK_SECRET'),
  authenticate:async(req,workspaceId)=>{
@@ -53,7 +54,7 @@ const deps:BusinessHTTPDeps={
  },
  status:async actor=>{
    const link=checked(await service.from('business_ai_channel_links').select('id,channel,created_at').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).maybeSingle());
-   const runs=checked(await service.from('business_ai_runs').select('id,channel,status,input,response,created_at,finished_at').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).order('created_at',{ascending:false}).limit(10));
+   const runs=checked(await service.from('business_ai_runs').select('id,channel,status,input,response,created_at,finished_at,model_trace').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).order('created_at',{ascending:false}).limit(10)) ?? [];
    const actions=runs.length?checked(await service.from('business_ai_actions').select('run_id,call_id,command,result,created_at').in('run_id',runs.map(r=>r.id)).order('created_at',{ascending:false}).limit(100)):[];
    return {configured:!!(Deno.env.get('TELEGRAM_BOT_TOKEN') && Deno.env.get('TELEGRAM_WEBHOOK_SECRET')),bot_username:Deno.env.get('TELEGRAM_BOT_USERNAME') || null,link,runs,actions};
  },
@@ -76,14 +77,16 @@ const deps:BusinessHTTPDeps={
      if(raced && raced.input!==input) throw new Error('Identificador de requisicao conflitante.');
      return {id:raced?.id || '',kind:'busy'};
    }
-   return {id:checked(inserted).id,kind:'new'};
+   const row=checked(inserted);if(!row) throw new Error('Execucao nao criada.');
+   return {id:row.id,kind:'new'};
  },
  run:async(actor,runId,input,agentId)=>{
-   const config=await configuration(actor,agentId);
-   const previous=checked(await service.from('business_ai_runs').select('input,response').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).eq('status','completed').order('created_at',{ascending:false}).limit(6));
+   const previous=checked(await service.from('business_ai_runs').select('input,response').eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).eq('status','completed').order('created_at',{ascending:false}).limit(6)) ?? [];
    const history:Turn[]=previous.reverse().flatMap(r=>[{role:'user' as const,content:r.input.slice(0,6000)},{role:'assistant' as const,content:(r.response || '').slice(0,6000)}]);
-   return runAgent(input,history,{
-     complete:turns=>completeProvider(config,turns),
+   return runConfiguredBusiness(actor.userId,input,history,{
+     configuration:routingStore,
+     catalog:async()=>checked(await service.rpc('business_ai_catalog')),
+     persistTrace:async trace=>{checked(await service.from('business_ai_runs').update({model_trace:trace}).eq('id',runId).eq('actor_id',actor.userId).eq('workspace_id',actor.workspaceId).eq('status','running').select('id').single());},
      execute:async call=>{
        if(call.arguments.operation!=='integration') return checked(await service.rpc('business_ai_delegate',{p_actor_id:actor.userId,p_run_id:runId,p_call_id:call.id,p_command:call.arguments}));
        const name=String(call.arguments.function_name || '');
@@ -97,7 +100,7 @@ const deps:BusinessHTTPDeps={
        checked(await service.from('business_ai_actions').update({result}).eq('run_id',runId).eq('call_id',call.id));
        return result;
      },
-   });
+   },agentId);
  },
  finish:async(id,text,failed)=>{checked(await service.from('business_ai_runs').update({status:failed?'failed':'completed',response:text,finished_at:new Date().toISOString()}).eq('id',id).eq('status','running'));},
  send:async(chat,text)=>{

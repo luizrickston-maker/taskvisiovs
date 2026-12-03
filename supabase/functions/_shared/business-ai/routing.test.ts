@@ -7,6 +7,8 @@ describe('business AI rotation',()=>{
   it('ROT-01: referential follow-up keeps complex context, pure thanks remains simple',()=>{
     expect(classifyTask('Continue','Analise e planeje a semana').tier).toBe('complex');
     expect(classifyTask('Obrigado','Analise e planeje a semana').tier).toBe('simple');
+    expect(classifyTask('Ok','Analise e planeje a semana').tier).toBe('complex');
+    expect(classifyTask('Crie um projeto e depois delegue as tarefas').tier).toBe('complex');
   });
   it.each([['Bom dia','gpt-4.1-nano','simple',768],['Quais pendências do dia','gpt-4o-mini','standard',2048],['Planeje a semana','gpt-5-mini','complex',4096]])('ROT-02/04: %s uses selected model and same principal key',async(input,model,tier,cap)=>{
     const repository=store();const result=await resolveRouting('owner',input,'',repository);

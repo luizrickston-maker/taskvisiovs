@@ -59,7 +59,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6
 **Tests**: Testable engine integration and adapter typecheck
 **Gate**: Quick
 **Done when**: Both channels use the wired configuration, daily pending and actual execution metadata.
-**Status**: Pending
+**Status**: Complete. Shared engine used by the existing app/Telegram deps.run; six new engine cases pass, 53 domain tests total. engine.test.ts asserts provider-request model and persisted model/tier/usage for three request levels, explicit/default resolver use, failed-request unknown usage and configuration refusal before provider spend. Daily result is a real initial delegated tool; schema catalog fetched only for operational requests, greeting drops business history/tools. Strict backend adapter typecheck passed after explicit null/header guards; existing transport tests remain unchanged. Contextual OK retains prior tool-capable tier and multi-step requests select complex. Assertions map to ROT-01..04, DAY-01/05; no unrelated tests.
 
 ### T5: Visible models and valid form configuration
 **What**: Display actual run model/usage and add nano/retired-model validation to agent configuration.
