@@ -10,7 +10,7 @@ describe('business-ai agent tool execution', () => {
    for(const fields of [
      'time_blocks(id,title,date,start_time,end_time,type,completed,color)',
      'clients(id,name,company_name,email,phone,is_active)',
-     'projects(id,project,task,status,priority,deadline,client_name,company_name,is_corporate)',
+     'projects(id,project,task,status,priority,deadline,client_name,company_name)',
      'project_tasks(id,project_id,title,status,priority,deadline,assigned_to)',
      'pj_contas_pagar(id,descricao,fornecedor,valor,data_vencimento,data_pagamento,status,forma_pagamento)',
      'pj_caixa_transacoes(id,tipo,descricao,valor,data,forma_pagamento,origem_destino)',

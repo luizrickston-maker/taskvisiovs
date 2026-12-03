@@ -59,6 +59,8 @@ describe('business AI rotation',()=>{
     expect(isCaixaRequest('Como está o caixa hoje')).toBe(true);
     expect(isCaixaRequest('qual o meu saldo')).toBe(true);
     expect(isCaixaRequest('resumo de movimentação do caixa')).toBe(true);
+    expect(isCaixaRequest('me mostra o caixa')).toBe(true);
+    expect(isCaixaRequest('fecha o caixa')).toBe(true);
     expect(isCaixaRequest('Bom dia')).toBe(false);
     expect(isCaixaRequest('Crie uma tarefa para o cliente')).toBe(false);
     expect(isCaixaRequest('Liste os clientes ativos')).toBe(false);

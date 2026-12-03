@@ -36,7 +36,7 @@ export function isCaixaRequest(input: string): boolean {
   const text = normalized(input);
   if (/\b(crie|criar|exclua|apague|conclua|marque|pague|cancele|registre|registrar|adicione|adicionar|atualize|atualizar|transfira|lanca|lancar)\b/.test(text)) return false;
   if (!/\b(caixa|saldo|movimentacao|extrato)\b/.test(text)) return false;
-  return /\b(como|qual|quanto|resumo|fechamento|o que|esta|hoje|saldo|extrato)\b/.test(text);
+  return /\b(como|qual|quanto|resumo|fechamento|o que|esta|hoje|saldo|extrato|mostra|mostre|veja|fecha|situacao|posicao)\b/.test(text);
 }
 export function modelConfigurationError(provider: string, model: string): string | null {
   if (!model.trim()) return 'Selecione um modelo de IA.';

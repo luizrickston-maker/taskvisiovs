@@ -34,7 +34,7 @@ Open questions: none. Cost of the extra history is bounded by the same ceiling a
 1. WHEN a request names a day, a time or a record name THEN the system prompt SHALL carry the real field names of the core resources so the model can build an equality `filters` object without a `describe` round trip, and SHALL instruct it to filter on those fields rather than listing without a filter. (SEC-01)
 2. WHEN the model filters on a field that does not exist THEN the database SHALL reject it with a message naming the filterable fields of that resource, so the model can correct itself in one round. (SEC-02)
 3. WHEN the user asks about the cash position THEN the executor SHALL offer a read-only `caixa_summary` operation returning exact entry, exit and balance totals for the workspace, scoped by the run's workspace and never mutating a row. (SEC-03)
-4. WHEN the input asks about the cash position THEN `caixa_summary` SHALL be preloaded as an initial tool result, the same way `daily_pending` is, so the answer needs no discovery round. (SEC-04)
+4. WHEN the input names a cash concern — it contains `caixa`, `saldo`, `movimentacao` or `extrato` and carries no mutation verb such as criar, excluir, pagar, registrar, adicionar, atualizar or transferir, so questions like "como esta o caixa hoje", "qual o meu saldo", "me mostra o caixa" and "fecha o caixa" qualify while "pague a conta do caixa" does not — THEN `caixa_summary` SHALL be preloaded as an initial tool result, the same way `daily_pending` is, so the answer needs no discovery round. (SEC-04)
 5. WHEN `caixa_summary` receives a payload other than an empty object, a `date`, or a `from` and `to` pair THEN it SHALL refuse with a clear message instead of guessing. (SEC-05)
 
 ### P1: Keep context across requests
