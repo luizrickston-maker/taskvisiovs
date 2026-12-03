@@ -6,7 +6,8 @@ import { useWorkspaceAdmin } from '@/hooks/useWorkspaceAdmin';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 
-interface Run { id:string; channel:string; status:string; input:string; response:string|null; created_at:string }
+interface ModelTrace { model:string;provider:string;tier:string;reason:string;status:string;call:number;input_tokens:number|null;output_tokens:number|null }
+interface Run { id:string; channel:string; status:string; input:string; response:string|null; created_at:string;model_trace?:ModelTrace[] }
 interface Action { run_id:string; call_id:string; command:Record<string,unknown>; result:Record<string,unknown> }
 interface Status { configured:boolean; bot_username:string|null; link:{id:string;created_at:string}|null; runs:Run[]; actions:Action[] }
 interface Pair { code:string; expires_at:string; bot_username:string|null }
@@ -51,6 +52,13 @@ export function BusinessAIChannels() {
      {data?.runs.map(run=><details key={run.id} className="border-b py-2">
        <summary className="cursor-pointer break-words text-sm"><span className="font-medium">{run.status==='completed'?'Concluida':run.status==='failed'?'Falhou':'Em andamento'}</span> · {run.channel} · {run.input.slice(0,120)}</summary>
        <div className="space-y-2 pt-2"><p className="text-xs text-muted-foreground">{new Date(run.created_at).toLocaleString('pt-BR')} · {run.id}</p><p className="whitespace-pre-wrap break-words text-sm">{run.response || 'Aguardando resultado.'}</p>
+       {run.model_trace?.length ? <div aria-label="Modelos utilizados" className="space-y-2 text-xs">
+         {run.model_trace.map(trace=><div key={trace.call} className="rounded border p-2">
+           <p className="break-words font-medium">Modelo: {trace.model} · {trace.provider} · nível {({simple:'simples',standard:'intermediário',complex:'complexo'} as Record<string,string>)[trace.tier] || trace.tier}</p>
+           <p>{trace.reason}</p><p>Tokens de entrada: {trace.input_tokens ?? 'não informado'} · saída: {trace.output_tokens ?? 'não informado'}</p>
+           <p>Chamada {trace.call}: {trace.status==='completed'?'concluída':trace.status==='failed'?'falhou':'em andamento'}</p>
+         </div>)}
+       </div> : <p className="text-xs text-muted-foreground">Modelo não registrado nesta execução.</p>}
        {data.actions.filter(action=>action.run_id===run.id).map(action=><pre key={action.call_id} className="max-w-full overflow-x-auto whitespace-pre-wrap break-all bg-muted p-2 text-xs">{JSON.stringify({pedido:action.command,resultado:action.result},null,2)}</pre>)}</div>
      </details>)}
    </div>

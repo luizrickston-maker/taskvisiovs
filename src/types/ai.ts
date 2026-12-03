@@ -387,6 +387,12 @@ export type ContextPriorityKey = typeof CONTEXT_PRIORITY_OPTIONS[number]['value'
 
 export const AI_MODEL_OPTIONS = [
   // OpenAI Models
+  {
+    value: 'openai/gpt-4.1-nano',
+    label: 'GPT-4.1 Nano',
+    description: 'Modelo econômico para solicitações simples e respostas curtas',
+    provider: 'openai'
+  },
   { 
     value: 'openai/gpt-4o', 
     label: 'GPT-4o (Omni)', 
@@ -401,8 +407,9 @@ export const AI_MODEL_OPTIONS = [
   },
   { 
     value: 'openai/o1-preview', 
-    label: 'o1 Preview (Raciocínio)', 
-    description: 'Novo modelo focado em raciocínio complexo',
+    label: 'o1 Preview (desativado)',
+    description: 'Modelo desativado; selecione outro modelo',
+    disabled: true,
     provider: 'openai'
   },
   { 

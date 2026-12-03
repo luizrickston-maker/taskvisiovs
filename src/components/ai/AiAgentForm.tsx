@@ -26,6 +26,7 @@ import { Loader2, GripVertical, X, Zap, Brain, Activity, Bot } from 'lucide-reac
 import type { AIAgent, AIAgentCreate } from '@/types/ai';
 import { AI_MODEL_OPTIONS, CONTEXT_PRIORITY_OPTIONS } from '@/types/ai';
 import { useAiApiKeys } from '@/hooks/useAiApiKeys';
+import { modelConfigurationError } from '../../../supabase/functions/_shared/business-ai/routing';
 
 interface AiAgentFormProps {
   open: boolean;
@@ -76,8 +77,10 @@ export function AiAgentForm({
   const [apiKeySimple, setApiKeySimple] = useState<string | null>(null);
   const [apiKeyStandard, setApiKeyStandard] = useState<string | null>(null);
   const [apiKeyComplex, setApiKeyComplex] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState('');
 
   useEffect(() => {
+    setValidationError('');
     if (agent) {
       setName(agent.name);
       setDescription(agent.description ?? '');
@@ -135,6 +138,18 @@ export function AiAgentForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setValidationError('');
+    const selections=routingEnabled ? [
+      {label:'Simples',model:modelSimple,key:apiKeySimple || apiKeyId},
+      {label:'Intermediário',model:modelStandard,key:apiKeyStandard || apiKeyId},
+      {label:'Complexo',model:modelComplex,key:apiKeyComplex || apiKeyId},
+    ] : [{label:'Principal',model:modelName,key:apiKeyId}];
+    for(const selection of selections) {
+      const key=selection.key?activeApiKeys.find(item=>item.id===selection.key):activeApiKeys[0];
+      if(selection.key && !key) {setValidationError(`${selection.label}: selecione uma chave ativa.`);return;}
+      const error=modelConfigurationError(key?.provider ?? 'openrouter',selection.model);
+      if(error) {setValidationError(`${selection.label}: ${error}`);return;}
+    }
     onSubmit({
       name,
       description: description || null,
@@ -154,18 +169,25 @@ export function AiAgentForm({
     });
   };
 
-  const getFilteredModels = (selectedApiKeyId: string | null) => {
-    if (!selectedApiKeyId || selectedApiKeyId === 'system') {
+  const getFilteredModels = (selectedApiKeyId: string | null, currentModel: string) => {
+    const resolvedKeyId=selectedApiKeyId || apiKeyId || activeApiKeys[0]?.id;
+    let available: typeof AI_MODEL_OPTIONS;
+    if (!resolvedKeyId || resolvedKeyId === 'system') {
       // For system key, show a mix of top models
-      return AI_MODEL_OPTIONS.filter(m => 
+      available=AI_MODEL_OPTIONS.filter(m => 
         ['google/gemini-3-flash-preview', 'openai/gpt-5-mini', 'google/gemini-3.1-pro-preview'].includes(m.value)
       );
+    } else {
+      const selectedKey = activeApiKeys.find(k => k.id === resolvedKeyId);
+      available=selectedKey?AI_MODEL_OPTIONS.filter(m=>m.provider===selectedKey.provider || selectedKey.provider==='openrouter'):AI_MODEL_OPTIONS;
     }
-    
-    const selectedKey = activeApiKeys.find(k => k.id === selectedApiKeyId);
-    if (!selectedKey) return AI_MODEL_OPTIONS;
-
-    return AI_MODEL_OPTIONS.filter(m => m.provider === selectedKey.provider || selectedKey.provider === 'openrouter');
+    // Keep an existing incompatible selection visible for validation rather
+    // than letting the select silently clear a persisted model on mount.
+    if(currentModel && !available.some(model=>model.value===currentModel)) {
+      const saved=AI_MODEL_OPTIONS.find(model=>model.value===currentModel);
+      return [...available,{value:currentModel,label:saved?.label || currentModel,description:'Modelo salvo; selecione uma opção compatível com a chave.',provider:saved?.provider || '',disabled:true}];
+    }
+    return available;
   };
 
   const availableContextOptions = CONTEXT_PRIORITY_OPTIONS.filter(
@@ -220,13 +242,13 @@ export function AiAgentForm({
 
             <div className="space-y-2">
               <Label htmlFor="model">Modelo de IA Padrão *</Label>
-              <Select value={modelName} onValueChange={setModelName} disabled={routingEnabled}>
-                <SelectTrigger>
+              <Select value={modelName} onValueChange={value=>{if(value)setModelName(value);}} disabled={routingEnabled}>
+                <SelectTrigger aria-label="Modelo principal">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {getFilteredModels(apiKeyId).map((model) => (
-                    <SelectItem key={model.value} value={model.value}>
+                  {getFilteredModels(apiKeyId, modelName).map((model) => (
+                    <SelectItem key={model.value} value={model.value} disabled={'disabled' in model && model.disabled}>
                       <div className="flex flex-col">
                         <span>{model.label}</span>
                         <span className="text-xs text-muted-foreground">
@@ -255,7 +277,7 @@ export function AiAgentForm({
                   <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Pro</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Alterna automaticamente entre modelos baseado na complexidade da tarefa.
+                  Seleciona o nível por regras de complexidade, sem uma chamada extra de IA para classificar.
                 </p>
               </div>
               <Switch 
@@ -276,13 +298,13 @@ export function AiAgentForm({
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[10px] uppercase opacity-70">Modelo</Label>
-                      <Select value={modelSimple} onValueChange={setModelSimple}>
-                        <SelectTrigger className="h-9 text-xs">
+                      <Select value={modelSimple} onValueChange={value=>{if(value)setModelSimple(value);}}>
+                        <SelectTrigger className="h-9 text-xs" aria-label="Modelo simples">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {getFilteredModels(apiKeySimple).map((model) => (
-                            <SelectItem key={model.value} value={model.value} className="text-xs">
+                          {getFilteredModels(apiKeySimple, modelSimple).map((model) => (
+                            <SelectItem key={model.value} value={model.value} className="text-xs" disabled={'disabled' in model && model.disabled}>
                               {model.label}
                             </SelectItem>
                           ))}
@@ -299,7 +321,7 @@ export function AiAgentForm({
                           <SelectValue placeholder="Sistema" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="system" className="text-xs">🔑 Sistema</SelectItem>
+                          <SelectItem value="system" className="text-xs">Chave principal</SelectItem>
                           {activeApiKeys.map((key) => (
                             <SelectItem key={key.id} value={key.id} className="text-xs">
                               {key.label ?? key.provider}
@@ -317,13 +339,13 @@ export function AiAgentForm({
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[10px] uppercase opacity-70">Modelo</Label>
-                      <Select value={modelStandard} onValueChange={setModelStandard}>
-                        <SelectTrigger className="h-9 text-xs">
+                      <Select value={modelStandard} onValueChange={value=>{if(value)setModelStandard(value);}}>
+                        <SelectTrigger className="h-9 text-xs" aria-label="Modelo intermediário">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {getFilteredModels(apiKeyStandard).map((model) => (
-                            <SelectItem key={model.value} value={model.value} className="text-xs">
+                          {getFilteredModels(apiKeyStandard, modelStandard).map((model) => (
+                            <SelectItem key={model.value} value={model.value} className="text-xs" disabled={'disabled' in model && model.disabled}>
                               {model.label}
                             </SelectItem>
                           ))}
@@ -340,7 +362,7 @@ export function AiAgentForm({
                           <SelectValue placeholder="Sistema" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="system" className="text-xs">🔑 Sistema</SelectItem>
+                          <SelectItem value="system" className="text-xs">Chave principal</SelectItem>
                           {activeApiKeys.map((key) => (
                             <SelectItem key={key.id} value={key.id} className="text-xs">
                               {key.label ?? key.provider}
@@ -358,13 +380,13 @@ export function AiAgentForm({
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[10px] uppercase opacity-70">Modelo</Label>
-                      <Select value={modelComplex} onValueChange={setModelComplex}>
-                        <SelectTrigger className="h-9 text-xs">
+                      <Select value={modelComplex} onValueChange={value=>{if(value)setModelComplex(value);}}>
+                        <SelectTrigger className="h-9 text-xs" aria-label="Modelo complexo">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {getFilteredModels(apiKeyComplex).map((model) => (
-                            <SelectItem key={model.value} value={model.value} className="text-xs">
+                          {getFilteredModels(apiKeyComplex, modelComplex).map((model) => (
+                            <SelectItem key={model.value} value={model.value} className="text-xs" disabled={'disabled' in model && model.disabled}>
                               {model.label}
                             </SelectItem>
                           ))}
@@ -381,7 +403,7 @@ export function AiAgentForm({
                           <SelectValue placeholder="Sistema" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="system" className="text-xs">🔑 Sistema</SelectItem>
+                          <SelectItem value="system" className="text-xs">Chave principal</SelectItem>
                           {activeApiKeys.map((key) => (
                             <SelectItem key={key.id} value={key.id} className="text-xs">
                               {key.label ?? key.provider}
@@ -394,7 +416,7 @@ export function AiAgentForm({
                 </div>
                 
                 <p className="text-[10px] text-muted-foreground italic">
-                  * Tarefas simples (saudações, comandos curtos) usam modelos econômicos. Tarefas analíticas usam modelos premium.
+                  Saudações usam o nível simples; operações diretas, o intermediário; análise e planejamento, o complexo. O custo depende dos modelos escolhidos e dos tokens efetivamente usados.
                 </p>
               </div>
             )}
@@ -553,6 +575,7 @@ export function AiAgentForm({
             </p>
           </div>
 
+          {validationError && <p role="alert" className="text-sm text-destructive">{validationError}</p>}
           <DialogFooter>
             <Button
               type="button"

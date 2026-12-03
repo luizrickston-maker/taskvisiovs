@@ -68,7 +68,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6
 **Tests**: DOM configuration and audit tests
 **Gate**: Build
 **Done when**: OBS-01/02 and complete regression/build gates pass.
-**Status**: Pending
+**Status**: Complete. Full app/domain suite 592 passed, database 111 passed, build passed, backend strict typecheck passed. Frontend comparison 50 baseline / 50 current / zero introduced. UI tests assert actual model/tier/reason and zero/unknown usage, legacy absence, valid three-level shared-key payload, nano option and retired disabled option, incompatible/retired refusal. Radix mount behavior exposed silent clearing of incompatible saved models; persisted selections now remain visible until the user changes them, and empty synthetic changes cannot erase them. Ten focused UI tests pass, targeted lint passed. Explicit tier-label inheritance now says Chave principal. Desktop and 390px mobile checked with isolated demo data; width and scrollWidth match and form dialog scrolls inside the viewport. No provider call or real business write during tests. Assertions map only to OBS-01/02 and existing UI behavior; no existing assertion weakened.
 
 ### T6: Independent acceptance and handoff
 **What**: Document local evidence, production observations, approved config change and pending activation.
