@@ -81,10 +81,11 @@ Referencias: https://core.telegram.org/bots/api#setwebhook e https://supabase.co
 
 ## Evidencias desta entrega
 
-- Suite de aplicativo/dominio: 517 testes aprovados.
-- PostgreSQL local: 96 testes aprovados, incluindo 14 cenarios desta funcionalidade.
+- Suite de aplicativo/dominio: 519 testes aprovados.
+- PostgreSQL local: 98 testes aprovados, incluindo 16 cenarios desta funcionalidade.
 - Build de producao e ESLint dos novos modulos aprovados.
 - Adaptadores de backend: typecheck aprovado com o SDK Supabase instalado e declaracoes de runtime Deno.
 - Frontend: 50 diagnosticos TypeScript anteriores na base e os mesmos 50 na implementacao; nenhum diagnostico introduzido no comparativo registrado.
 - Sem publicacao, mudanca de banco remoto, cobranca real, mensagem externa ou configuracao de segredo realizada durante esses testes.
 - A revisao independente encontrou uma referencia indireta entre empresas para gestores com dupla associacao. A verificacao do workspace do pai foi adicionada e o caso virou teste de regressao.
+- Revisao independente final aprovada, com 14 criterios rastreados e seis verificacoes de regressao por alteracao controlada executadas em copia isolada.

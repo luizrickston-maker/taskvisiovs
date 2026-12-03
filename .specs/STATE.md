@@ -76,6 +76,16 @@
 
 ## Handoff
 
+- **Current feature**: `business-ai-autonomy`, implemented locally on `feat/business-ai-autonomy` from `8d4670a`; ready for local fast-forward into the active `main` checkout.
+- **Local verification**: 519 app/domain tests; 98 PostgreSQL scratch tests; build, targeted lint and backend adapter typecheck pass. Frontend type comparison: 50 baseline / 50 current / zero introduced.
+- **Independent verification**: PASS in `.specs/features/business-ai-autonomy/validation.md`, 14 numbered criteria supported; six isolated behavior alterations detected by tests. Indirect parent-reference workspace issue corrected and regression-tested.
+- **Production status**: NOT published. Two migrations, `business-ai` and eight adapted functions, frontend publication and Telegram bot/webhook secrets must be activated after publication authorization. No production database, bot or provider was called during tests.
+- **Scope limits**: Telegram text only; external account authorization still requires the owner; attachments/audio/PDF exports are not connected; existing-account password resets use the owner's flow. Coverage is explicit in `docs/business-ai-autonomy.md`.
+- **Preview**: temporary local demonstration at `http://127.0.0.1:8081`, served from the isolated worktree; fake data, no live operations. Desktop and emulated 390px mobile checked without horizontal overflow.
+- **Existing user files**: leave `.agents/`, `.claude/`, `.cursor/`, `.windsurf/` and `tests/db/scheduling-e2e-day28.test.ts` untouched in the original checkout.
+
+### Previous Release Context
+
 - **Feature**: `collaborator-agenda` — **SHIPPED** 2026-10-21 (migrations pushed, edge function deployed, `AGZAP_URL` set, `git push` `1716a95..a654bea`, Vercel reported `success` on `a654bea`). A live-bundle check confirmed `path:"/colaborador/agenda"` and chunk `ColaboratorAgendaPage-cy4aS0Vy.js` in production. **Cancellation round closed 2026-10-25** (`3edf8ce..bc7db2e`): COLAB-13, COLAB-14, MGR-13 and ACK-02…ACK-05 implemented and marked Verified.
 - **Phase / Task**: cancellation scope **SHIPPED 2026-10-25** — `supabase functions deploy notify-appointment` first, then `git push` (`f397c76..07a37ae`, 14 commits); Vercel reported `success` on `07a37ae`. Three fix→re-verify iterations; round 3 PASS (13/13 ACs, 16 mutations all killed, `validate_state` exit 0). Gates as verified by hand: `npm run test` **246 passed** · `npm run test:db` **63 passed** · `npx tsc --noEmit` exit 0. Spec now **67 ACs**, 0 errors. No migration was added in the whole round.
 - **Feature `automations` — DEPLOYED to production 2026-11-18.** All four steps complete: (1) `supabase db push` applied `20261118120000_automations_frameio.sql`; (2) `frameio-connect` (v2) and `frameio-create-structure` (v1) ACTIVE with `verify_jwt: true`; (3) `supabase secrets set --project-ref gvjvwirlgzrmmeekpyzh` set `FRAMEIO_CLIENT_ID`, `FRAMEIO_CLIENT_SECRET`, `FRAMEIO_REDIRECT_URI`; (4) `git push` `6e3335e..2c85960` and Vercel deployed commit `2c85960` — `state READY / readyState READY / readySubstate PROMOTED`, `source: git`, inspector `https://vercel.com/taskvision-s-projects/taskvisiovs/655mb3LZ3YZwzhJhEhhVWSyqCFCj`.

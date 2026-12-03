@@ -218,6 +218,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: FAIL-01 (spec)
 - last seen: 2026-11-18T08:32:30Z
 
+### L-035 - Resolve workspace ownership through parent records for indirectly scoped foreign keys even when actor RLS permits both workspaces.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `database` · harmful: 0
+- features: business-ai-autonomy
+- evidence: AUTO-02 (database)
+- last seen: 2026-12-03T01:23:28Z
+
+### L-036 - Assert expiration refusal and zero persisted links in pairing tests in addition to success and reuse cases.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `channels` · harmful: 0
+- features: business-ai-autonomy
+- evidence: TG-01 (channels)
+- last seen: 2026-12-03T01:23:28Z
+
+### L-037 - Verify assistant clarification through a tool-response scenario rather than prompt text assertions alone.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ai` · harmful: 0
+- features: business-ai-autonomy
+- evidence: F3 (ai)
+- last seen: 2026-12-03T01:23:28Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

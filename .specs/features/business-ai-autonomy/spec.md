@@ -71,20 +71,20 @@ Open questions: none; defaults above cover remaining choices. The capability inv
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| AUTO-01 | Server operations | Execute | Implementing |
-| AUTO-02 | Authorization | Execute | Implementing |
-| AUTO-03 | Idempotency | Execute | Implementing |
-| AUTO-04 | Tool loop | Execute | Implementing |
-| AUTO-05 | Failure reporting | Execute | Implementing |
-| AUTO-06 | External integrations | Execute | Implementing |
-| AUTO-07 | Atomic financial workflows | Execute | Implementing |
-| TG-01 | Pairing | Execute | Implementing |
-| TG-02 | Webhook verification | Execute | Implementing |
-| TG-03 | Shared executor | Execute | Implementing |
-| TG-04 | Deduplication | Execute | Implementing |
-| TG-05 | Revocation | Execute | Implementing |
-| UI-01 | Business chat | Execute | Implementing |
-| UI-02 | Settings | Execute | Implementing |
+| AUTO-01 | Server operations | Execute | Verified |
+| AUTO-02 | Authorization | Execute | Verified |
+| AUTO-03 | Idempotency | Execute | Verified |
+| AUTO-04 | Tool loop | Execute | Verified |
+| AUTO-05 | Failure reporting | Execute | Verified |
+| AUTO-06 | External integrations | Execute | Verified |
+| AUTO-07 | Atomic financial workflows | Execute | Verified |
+| TG-01 | Pairing | Execute | Verified |
+| TG-02 | Webhook verification | Execute | Verified |
+| TG-03 | Shared executor | Execute | Verified |
+| TG-04 | Deduplication | Execute | Verified |
+| TG-05 | Revocation | Execute | Verified |
+| UI-01 | Business chat | Execute | Verified |
+| UI-02 | Settings | Execute | Verified |
 
 ## Success Criteria
 

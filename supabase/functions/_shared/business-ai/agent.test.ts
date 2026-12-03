@@ -1,8 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runAgent, type ToolCall, type Turn } from './agent';
+import { runAgent, BUSINESS_SYSTEM, type ToolCall, type Turn } from './agent';
 import { buildProviderRequest, completeProvider, parseProviderResponse } from './provider';
 const call: ToolCall = {id:'c1',name:'business',arguments:{operation:'create',resource:'projects',data:{project:'Film'}}};
 describe('business-ai agent tool execution', () => {
+ it('requires clarification or further lookup for ambiguous record names',()=>{
+   expect(BUSINESS_SYSTEM).toContain('Se houver nomes ambiguos, consulte mais dados ou pergunte ao gestor.');
+ });
+ it('queries ambiguous names and returns clarification without choosing or changing a record',async()=>{
+   const lookup:ToolCall={id:'lookup',name:'business',arguments:{operation:'list',resource:'clients',filters:{name:'Joao'}}};
+   const execute=vi.fn(async()=>({ok:true,records:[{id:'client-a',name:'Joao',email:'a@example.com'},{id:'client-b',name:'Joao',email:'b@example.com'}]}));
+   const complete=vi.fn(async(turns:Turn[])=>{
+     const last=turns.at(-1)!;
+     if(last.role!=='tool') return {text:'',calls:[lookup]};
+     const records=JSON.parse(last.content).records as {id:string;email:string}[];
+     return {text:`Encontrei ${records.length} clientes Joao (${records.map(record=>record.email).join(', ')}). Qual deles deseja alterar?`,calls:[]};
+   });
+   const result=await runAgent('Altere o cliente Joao',[],{complete,execute});
+   expect(result.text).toBe('Encontrei 2 clientes Joao (a@example.com, b@example.com). Qual deles deseja alterar?');
+   expect(result.actions.map(action=>action.call.arguments.operation)).toEqual(['list']);
+   expect(execute.mock.calls).toHaveLength(1);
+ });
  it('AUTO-04 gives persisted outcomes to the model before answering', async () => {
    const complete = vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'Projeto Film criado.',calls:[]});
    const result = await runAgent('Crie Film',[],{complete,execute:async()=>({ok:true,record:{id:'p1',project:'Film'}})});

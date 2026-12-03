@@ -35,6 +35,15 @@ afterAll(async () => {
 });
 
 describe('business AI database authorization', () => {
+ it('AUTO-01 discovers the catalog and field schemas before operating',async()=>{
+   const catalog=await command('catalog',{operation:'catalog'});
+   expect(catalog.ok).toBe(true);expect(catalog.resources.projects).toBe('Projetos empresariais');
+   const schema=await command('describe-project',{operation:'describe',resource:'projects'});
+   expect(schema.ok).toBe(true);
+   expect(schema.schema.find((field:any)=>field.field==='project')).toMatchObject({type:'text',required:true,writable:true});
+   expect(schema.schema.find((field:any)=>field.field==='id').writable).toBe(false);
+   expect(schema.operations).toEqual(['list','create','update','delete']);
+ });
  it('AUTO-01 creates an enterprise project with server-owned identity', async () => {
    const result = await command('create', { operation:'create', resource:'projects', data:{ project:'AI created', task:'Scope', priority:3, status:'todo' } });
    expect(result.ok).toBe(true); expect(result.record.is_corporate).toBe(true);
@@ -89,6 +98,13 @@ describe('business AI database authorization', () => {
    await expect(db.query('SELECT business_ai_consume_pair($1,$2,$3)',['a'.repeat(64),'123','123'])).rejects.toThrow('Invalid or expired code');
    await role('authenticated'); await db.query('SELECT business_ai_revoke($1)',[ws]);
    await role('service_role'); expect((await db.query('SELECT * FROM business_ai_channel_links WHERE actor_id=$1',[actor])).rowCount).toBe(0);
+ });
+ it('TG-01 rejects an expired pairing code without creating a link',async()=>{
+   await role('authenticated');await db.query('SELECT business_ai_pair($1,$2)',[ws,'f'.repeat(64)]);
+   await db.query('RESET ROLE');await db.query("UPDATE business_ai_pairing_codes SET expires_at=now()-interval '1 second' WHERE code_hash=$1",['f'.repeat(64)]);
+   await role('service_role');
+   await expect(db.query('SELECT business_ai_consume_pair($1,$2,$3)',['f'.repeat(64),'456','456'])).rejects.toThrow('Invalid or expired code');
+   expect((await db.query("SELECT count(*)::int AS n FROM business_ai_channel_links WHERE sender_id='456'")).rows[0].n).toBe(0);
  });
  it('AUTO-02 delegates external functions with one-use function/body-bound tickets',async()=>{
    await db.query('RESET ROLE');
