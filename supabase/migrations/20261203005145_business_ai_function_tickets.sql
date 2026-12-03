@@ -107,6 +107,12 @@ BEGIN
  ELSE RAISE EXCEPTION 'Unknown workflow';
  END CASE;
 END $$;
-ALTER FUNCTION public.business_ai_workflow(uuid,text,jsonb) OWNER TO authenticated;
+DO $owner$
+DECLARE v_had_create boolean := has_schema_privilege('authenticated','public','CREATE');
+BEGIN
+ IF NOT v_had_create THEN GRANT CREATE ON SCHEMA public TO authenticated; END IF;
+ ALTER FUNCTION public.business_ai_workflow(uuid,text,jsonb) OWNER TO authenticated;
+ IF NOT v_had_create THEN REVOKE CREATE ON SCHEMA public FROM authenticated; END IF;
+END $owner$;
 REVOKE ALL ON FUNCTION public.business_ai_workflow(uuid,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.business_ai_workflow(uuid,text,jsonb) TO authenticated;

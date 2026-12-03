@@ -35,6 +35,12 @@ afterAll(async () => {
 });
 
 describe('business AI database authorization', () => {
+ it('keeps executor ownership under authenticated without granting schema creation',async()=>{
+   await db.query('RESET ROLE');
+   const owners=await db.query("SELECT pg_get_userbyid(proowner) AS owner FROM pg_proc WHERE proname IN ('business_ai_command','business_ai_workflow')");
+   expect(owners.rows).toEqual([{owner:'authenticated'},{owner:'authenticated'}]);
+   expect((await db.query("SELECT has_schema_privilege('authenticated','public','CREATE') AS allowed")).rows[0].allowed).toBe(false);
+ });
  it('AUTO-01 discovers the catalog and field schemas before operating',async()=>{
    const catalog=await command('catalog',{operation:'catalog'});
    expect(catalog.ok).toBe(true);expect(catalog.resources.projects).toBe('Projetos empresariais');

@@ -250,7 +250,13 @@ BEGIN
  INSERT INTO public.business_ai_actions(run_id,call_id,command,result) VALUES(p_run_id,p_call_id,p_command,v_result);
  RETURN v_result;
 END $$;
-ALTER FUNCTION public.business_ai_command(uuid,text,jsonb) OWNER TO authenticated;
+DO $owner$
+DECLARE v_had_create boolean := has_schema_privilege('authenticated','public','CREATE');
+BEGIN
+ IF NOT v_had_create THEN GRANT CREATE ON SCHEMA public TO authenticated; END IF;
+ ALTER FUNCTION public.business_ai_command(uuid,text,jsonb) OWNER TO authenticated;
+ IF NOT v_had_create THEN REVOKE CREATE ON SCHEMA public FROM authenticated; END IF;
+END $owner$;
 REVOKE ALL ON FUNCTION public.business_ai_command(uuid,text,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.business_ai_command(uuid,text,jsonb) TO authenticated, service_role;
 
