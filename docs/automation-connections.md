@@ -12,15 +12,17 @@ As tabelas `mcp_connections` e `mcp_oauth_pending` possuem RLS sem politicas de 
 
 ## Ativar no ambiente publicado
 
-Esta mudanca ainda nao foi publicada. A consulta somente de leitura aos nomes dos segredos de producao, em 2026-12-03, nao encontrou credenciais CANVA.
+Publicada em 2026-12-03 (America/Sao_Paulo), apos autorizacao do usuario. A migracao, a funcao `mcp-connections` e o frontend estao em producao. Vercel confirmou sucesso de Production para o codigo `42d10f1`, deployment `6XvqhtbHLM236V14s4bqjawHThR9`. O site e a rota de retorno respondem 200; os assets publicos incluem o catalogo, o Canva e seu callback. A API recusa requisicoes sem autenticacao com 401.
+
+A URL de retorno ja esta configurada no servidor. A consulta somente de leitura aos nomes dos segredos confirmou que `CANVA_MCP_CLIENT_ID` e `CANVA_MCP_CLIENT_SECRET` ainda estao ausentes. A conexao da conta Canva permanece pendente desses dados e da autorizacao do titular.
 
 1. No [portal de desenvolvedores Canva](https://www.canva.com/developers/apps), criar um app e habilitar **Canva MCP** em Outside Canva. O dono do app executa essa autorizacao/configuracao.
 2. Registrar a URL de retorno exata: `https://taskvisiovs.vercel.app/auth/canva/callback`.
-3. Nos segredos do Supabase, configurar `CANVA_MCP_CLIENT_ID`, `CANVA_MCP_CLIENT_SECRET` e `CANVA_MCP_REDIRECT_URI` (a URL acima). Nunca usar `VITE_*`, Git ou chat para o segredo.
-4. Apos autorizacao de publicacao desta mudanca: aplicar `20261203110533_mcp_canva_connections.sql`, publicar a funcao `mcp-connections` e o frontend. `verify_jwt=false` usa validacao manual de JWT e de workspace no handler, nao acesso anonimo.
+3. Nos segredos do Supabase, configurar `CANVA_MCP_CLIENT_ID` e `CANVA_MCP_CLIENT_SECRET`. `CANVA_MCP_REDIRECT_URI` ja foi configurada com a URL acima. Nunca usar `VITE_*`, Git ou chat para o segredo.
+4. Ja realizado: aplicar `20261203110533_mcp_canva_connections.sql`, publicar a funcao `mcp-connections` e o frontend. `verify_jwt=false` usa validacao manual de JWT e de workspace no handler, nao acesso anonimo.
 5. Abrir Automações, clicar **Conectar Canva**, autorizar a conta no Canva e retornar ao app. Verificar o status e as ferramentas descobertas. Testar **Verificar conexao** e **Desconectar Canva** com a conta apropriada.
 
-Nao foram usadas credenciais reais do Canva nem realizadas chamadas de criacao/edicao durante a verificacao local. A autorizacao real e a homologacao no ambiente publicado permanecem pendentes das credenciais e da publicacao.
+Nao foram usadas credenciais reais do Canva nem realizadas chamadas de criacao/edicao durante a verificacao. A autorizacao real e a homologacao da conta no ambiente publicado permanecem pendentes das credenciais.
 
 ## Estados e limites
 
