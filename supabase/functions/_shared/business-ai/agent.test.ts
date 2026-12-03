@@ -1,10 +1,35 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runAgent, BUSINESS_SYSTEM, type ToolCall, type Turn } from './agent';
+import { runAgent, BUSINESS_SYSTEM, BUSINESS_TOOL, type ToolCall, type Turn } from './agent';
 import { buildProviderRequest, completeProvider, parseProviderResponse } from './provider';
 const call: ToolCall = {id:'c1',name:'business',arguments:{operation:'create',resource:'projects',data:{project:'Film'}}};
 describe('business-ai agent tool execution', () => {
  it('requires clarification or further lookup for ambiguous record names',()=>{
    expect(BUSINESS_SYSTEM).toContain('Se houver nomes ambiguos, consulte mais dados ou pergunte ao gestor.');
+ });
+ it('SEC-01: system prompt discloses verified core fields and the equality-only filter rule',()=>{
+   for(const fields of [
+     'time_blocks(id,title,date,start_time,end_time,type,completed,color)',
+     'clients(id,name,company_name,email,phone,is_active)',
+     'projects(id,project,task,status,priority,deadline,client_name,company_name,is_corporate)',
+     'project_tasks(id,project_id,title,status,priority,deadline,assigned_to)',
+     'pj_contas_pagar(id,descricao,fornecedor,valor,data_vencimento,data_pagamento,status,forma_pagamento)',
+     'pj_caixa_transacoes(id,tipo,descricao,valor,data,forma_pagamento,origem_destino)',
+     'editorial_calendar_items(id,title,due_date,status,platform,assigned_to,project_id)',
+     'collaborator_appointments(id,title,date,start_time,end_time,status,member_user_id)',
+     'prospects(id,client_name,company_name,status,prospection_date,estimated_value,project_type)',
+   ]) expect(BUSINESS_SYSTEM).toContain(fields);
+   expect(BUSINESS_SYSTEM).toContain('nunca chame list sem filtro quando houver periodo citado');
+   expect(BUSINESS_SYSTEM).toContain('filters aceita so igualdade, sem intervalo e sem trecho do texto');
+   expect(BUSINESS_SYSTEM).toContain('estreite por date, start_time ou due_date');
+ });
+ it('SEC-04: business tool exposes caixa_summary with the contracted payload and response',()=>{
+   const operation=BUSINESS_TOOL.parameters.properties.operation;
+   expect(operation.enum).toContain('caixa_summary');
+   expect(operation.description).toContain('caixa_summary');
+   expect(operation.description).toContain('{date:YYYY-MM-DD}');
+   expect(operation.description).toContain('{from:YYYY-MM-DD,to:YYYY-MM-DD}');
+   expect(operation.description).toContain('count_entradas');
+   expect(operation.description).toContain('truncated');
  });
  it('queries ambiguous names and returns clarification without choosing or changing a record',async()=>{
    const lookup:ToolCall={id:'lookup',name:'business',arguments:{operation:'list',resource:'clients',filters:{name:'Joao'}}};
@@ -60,5 +85,15 @@ describe('business-ai agent tool execution', () => {
  });
  it('AUTO-05 throws HTTP provider errors and does not expose credentials',async()=>{
    await expect(completeProvider({provider:'openai',key:'sensitive',model:'gpt-model'},[],async()=>new Response('secret',{status:429}))).rejects.toThrow('HTTP 429');
+ });
+ it('SEC-06: keeps a full twelve-run history instead of truncating it to twelve turns',async()=>{
+   const history:Turn[]=[];
+   for(let i=0;i<12;i++){history.push({role:'user',content:`pedido ${i}`},{role:'assistant',content:`resposta ${i}`});}
+   const complete=vi.fn(async()=>({text:'ok',calls:[]}));
+   await runAgent('Novo pedido',history,{complete,execute:vi.fn()});
+   const turns=vi.mocked(complete).mock.calls[0][0];
+   expect(turns).toHaveLength(25);
+   expect(turns[0]).toMatchObject({role:'user',content:'pedido 0'});
+   expect(turns[23]).toMatchObject({role:'assistant',content:'resposta 11'});
  });
 });

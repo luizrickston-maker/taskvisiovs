@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { classifyTask, isDailyPendingRequest, modelConfigurationError, resolveRouting, type RoutingAgent, type RoutingStore } from './routing';
+import { classifyTask, isCaixaRequest, isDailyPendingRequest, modelConfigurationError, resolveRouting, type RoutingAgent, type RoutingStore } from './routing';
 const agent:RoutingAgent={id:'agent',user_id:'owner',is_active:true,is_default:true,routing_enabled:true,model_name:'openai/gpt-4o-mini',model_name_simple:'openai/gpt-4.1-nano',model_name_standard:'openai/gpt-4o-mini',model_name_complex:'openai/gpt-5-mini',api_key_id:'primary'};
 const store=():RoutingStore=>({agent:vi.fn(async()=>agent),key:vi.fn(async()=>({id:'primary',user_id:'owner',is_active:true,provider:'openai',api_key:'private-key'}))});
 describe('business AI rotation',()=>{
@@ -54,5 +54,15 @@ describe('business AI rotation',()=>{
   it('DAY-01: daily intent includes accents and excludes unrelated or mutation requests',()=>{
     expect(isDailyPendingRequest('Quais pendências do dia?')).toBe(true);expect(isDailyPendingRequest('O que tenho hoje?')).toBe(true);
     expect(isDailyPendingRequest('Bom dia')).toBe(false);expect(isDailyPendingRequest('Quais pendências amanhã?')).toBe(false);expect(isDailyPendingRequest('Conclua as tarefas de hoje')).toBe(false);
+  });
+  it('SEC-04: caixa intent fires on cash questions and stays silent on greetings or unrelated asks',()=>{
+    expect(isCaixaRequest('Como está o caixa hoje')).toBe(true);
+    expect(isCaixaRequest('qual o meu saldo')).toBe(true);
+    expect(isCaixaRequest('resumo de movimentação do caixa')).toBe(true);
+    expect(isCaixaRequest('Bom dia')).toBe(false);
+    expect(isCaixaRequest('Crie uma tarefa para o cliente')).toBe(false);
+    expect(isCaixaRequest('Liste os clientes ativos')).toBe(false);
+    expect(isCaixaRequest('Pague a conta do caixa')).toBe(false);
+    expect(isDailyPendingRequest('Como está o caixa hoje')).toBe(false);
   });
 });

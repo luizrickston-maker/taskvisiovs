@@ -1,6 +1,6 @@
 import { runAgent, type ToolCall, type ToolResult, type Turn } from './agent.ts';
 import { completeProvider, type TokenUsage } from './provider.ts';
-import { isDailyPendingRequest, resolveRouting, type RoutingStore } from './routing.ts';
+import { isCaixaRequest, isDailyPendingRequest, resolveRouting, type RoutingStore } from './routing.ts';
 
 export type ModelTrace = Awaited<ReturnType<typeof resolveRouting>>['audit'] & TokenUsage & { call: number; status: 'running'|'completed'|'failed' };
 export interface EngineDeps {
@@ -19,7 +19,10 @@ export async function runConfiguredBusiness(userId:string,input:string,history:T
   const traces:ModelTrace[]=[];
   return runAgent(input,conversational?[]:history,{
     execute:deps.execute,
-    initialCalls:isDailyPendingRequest(input)?[{id:'server-daily-pending',name:'business',arguments:{operation:'daily_pending'}}]:[],
+    initialCalls:[
+      ...(isDailyPendingRequest(input)?[{id:'server-daily-pending',name:'business',arguments:{operation:'daily_pending'}}]:[]),
+      ...(isCaixaRequest(input)?[{id:'server-caixa-summary',name:'business',arguments:{operation:'caixa_summary'}}]:[]),
+    ],
     complete:async turns=>{
       const trace:ModelTrace={...route.audit,call:traces.length+1,status:'running',input_tokens:null,output_tokens:null,total_tokens:null};
       traces.push(trace);await deps.persistTrace(traces.map(item=>({...item})));

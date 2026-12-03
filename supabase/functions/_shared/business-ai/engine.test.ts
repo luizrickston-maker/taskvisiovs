@@ -21,6 +21,22 @@ describe('shared configured business executor',()=>{
   if(tier==='simple'){expect(deps.catalog).not.toHaveBeenCalled();expect(body.tools).toBeUndefined();}
   if(input.includes('pendências'))expect(result.actions[0].call.arguments).toEqual({operation:'daily_pending'});
  });
+ it('SEC-04: preloads caixa_summary as the initial call for a cash question',async()=>{
+  const {deps}=dependencies();const result=await runConfiguredBusiness('owner','Como está o caixa hoje',[],deps);
+  expect(result.actions[0].call.arguments).toEqual({operation:'caixa_summary'});
+  expect(deps.execute).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(deps.execute).mock.calls[0][0].arguments).toEqual({operation:'caixa_summary'});
+ });
+ it('SEC-04: greeting path still attaches no tools and preloads nothing',async()=>{
+  const {deps}=dependencies();const result=await runConfiguredBusiness('owner','Bom dia',[],deps);
+  expect(result.text).toBe('Resposta real');
+  expect(deps.execute).not.toHaveBeenCalled();
+  expect(deps.catalog).not.toHaveBeenCalled();
+ });
+ it('SEC-04: daily pending keeps its own preload when the input is only about today\'s pendências',async()=>{
+  const {deps}=dependencies();await runConfiguredBusiness('owner','Quais pendências do dia',[],deps);
+  expect(vi.mocked(deps.execute).mock.calls.map(([call])=>call.arguments)).toEqual([{operation:'daily_pending'}]);
+ });
  it('ROT-03: explicit app agent passes through the same configuration resolver as Telegram default',async()=>{
   const {deps}=dependencies();await runConfiguredBusiness('owner','Bom dia',[],deps,'operator');
   expect(deps.configuration.agent).toHaveBeenCalledWith('owner','operator');
