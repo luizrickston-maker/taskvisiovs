@@ -115,7 +115,7 @@ T7 -> T8
 **Tests**: integration on real local PostgreSQL
 **Gate**: Build
 **Done when**: Full regression/build gates pass; runtime budgets are tested; external activation steps and remaining capability gaps are explicit.
-**Status**: Pending
+**Status**: Complete. Final regression: 517 app/domain tests, 95 database tests, production build and targeted ESLint passed. Backend adapter typecheck passed. Frontend comparison: 50 pre-existing diagnostics, zero introduced. Coverage and activation instructions are recorded in docs/business-ai-autonomy.md. Independent verification follows before integration/publication.
 
 ## Diagram-Definition Cross-Check
 

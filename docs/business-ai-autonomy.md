@@ -44,7 +44,7 @@ Esta implementacao nao comprova 100% de todas as funcoes do produto em producao.
 | Pagar conta a pagar | Update para pago, mantendo trigger existente de caixa |
 | Baixa manual de cobranca | Workflow transacional com caixa/rateio |
 | Checkout e envio de cobranca | Funcoes reais InfinitePay/WhatsApp, dependentes das credenciais atuais |
-| Acesso de colaborador e cliente | Funcoes existentes, com autorizacao delegada |
+| Acesso de colaborador e cliente | Criacao de novas contas pelas funcoes existentes; redefinicao de senha de conta existente exige o fluxo do titular |
 | Planejamento em texto | Agente monta plano; importacao usa schema/RPC existente |
 | Pastas Frame.io | Funcao real; OAuth precisa estar conectado previamente |
 | Conectar contas/OAuth | Login do titular continua necessario |
@@ -78,3 +78,12 @@ O modelo recebe historico recente da mesma conta/empresa e resultados solicitado
 `npm.cmd test`, `npm.cmd run test:db`, `npm.cmd run build`, ESLint dos novos modulos e typecheck do adaptador. `scripts/check-business-ai-types.mjs` compara diagnosticos TypeScript com o repositorio base, que ja possui erros em modulos financeiros/tipos gerados. Nenhum teste existente foi desabilitado.
 
 Referencias: https://core.telegram.org/bots/api#setwebhook e https://supabase.com/docs/guides/functions/auth.
+
+## Evidencias desta entrega
+
+- Suite de aplicativo/dominio: 517 testes aprovados.
+- PostgreSQL local: 95 testes aprovados, incluindo 13 cenarios desta funcionalidade.
+- Build de producao e ESLint dos novos modulos aprovados.
+- Adaptadores de backend: typecheck aprovado com o SDK Supabase instalado e declaracoes de runtime Deno.
+- Frontend: 50 diagnosticos TypeScript anteriores na base e os mesmos 50 na implementacao; nenhum diagnostico introduzido no comparativo registrado.
+- Sem publicacao, mudanca de banco remoto, cobranca real, mensagem externa ou configuracao de segredo realizada durante esses testes.
