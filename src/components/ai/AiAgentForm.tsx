@@ -171,7 +171,7 @@ export function AiAgentForm({
 
   const getFilteredModels = (selectedApiKeyId: string | null, currentModel: string) => {
     const resolvedKeyId=selectedApiKeyId || apiKeyId || activeApiKeys[0]?.id;
-    let available: typeof AI_MODEL_OPTIONS;
+    let available: readonly (typeof AI_MODEL_OPTIONS)[number][];
     if (!resolvedKeyId || resolvedKeyId === 'system') {
       // For system key, show a mix of top models
       available=AI_MODEL_OPTIONS.filter(m => 
