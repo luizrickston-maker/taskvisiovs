@@ -59,7 +59,7 @@ T5 -> T6
 **Tests**: integration with injected I/O and persisted fake store
 **Gate**: Quick
 **Done when**: Auth, pairing, revocation, run dedup and delivery errors are covered.
-**Status**: Pending
+**Status**: Complete. Eleven HTTP tests pass, 19 shared-domain tests total. TG-01..05, UI-02 routing and AUTO-05 map to http.test.ts assertions on resolved actor, HTTP status, persisted failure text and run/delivery counts. Unicode chunks preserve reply content.
 
 ### T4: Deno endpoint adapter
 

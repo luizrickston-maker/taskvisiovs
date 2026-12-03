@@ -1,0 +1,26 @@
+import { describe,expect,it,vi } from 'vitest';
+import { createBusinessHandler,telegramChunks,type BusinessHTTPDeps } from './http';
+const actor={userId:'manager',workspaceId:'business'};
+const update={update_id:42,message:{chat:{type:'private',id:123},from:{id:123,is_bot:false},text:'Crie projeto Film'}};
+function setup() {
+ const saved=new Map<string,{id:string;text?:string;delivered?:boolean}>();
+ const deps:BusinessHTTPDeps={webhookSecret:'hook-secret',authenticate:async()=>actor,isAdmin:async()=>true,pair:async()=>({code:'pair'}),status:async()=>({runs:[]}),revoke:async()=>{},consumePair:async()=>({}),resolveSender:async()=>actor,
+ claim:async(_actor,key)=>{if(saved.has(key)) return {...saved.get(key)!,kind:'cached'};saved.set(key,{id:key});return {id:key,kind:'new'};},
+ run:vi.fn(async()=>({text:'Projeto Film criado.',actions:[],limited:false})),finish:async(id,text)=>{saved.set(id,{id,text});},send:vi.fn(async()=>{}),delivered:async(id)=>{saved.get(id)!.delivered=true;}};
+ const handler=createBusinessHandler(deps);
+ const req=(body:unknown=update,secret='hook-secret',path='telegram')=>handler(new Request(`https://local/business-ai/${path}`,{method:'POST',headers:{'x-telegram-bot-api-secret-token':secret},body:JSON.stringify(body)}));
+ return {deps,req,saved};
+}
+describe('business-ai channel HTTP',()=>{
+ it('TG-02 rejects invalid webhook before any action',async()=>{const {deps,req}=setup();expect((await req(update,'bad')).status).toBe(401);expect(deps.run).not.toHaveBeenCalled();});
+ it('TG-02 ignores group messages and mismatched identity',async()=>{const {deps,req}=setup();await req({...update,message:{...update.message,chat:{type:'group',id:123}}});await req({...update,message:{...update.message,from:{id:999}}});expect(deps.run).not.toHaveBeenCalled();});
+ it('TG-03 uses the bound actor, not identity fields in the body',async()=>{const {deps,req}=setup();expect((await req({...update,actor_id:'attacker',workspace_id:'other'})).status).toBe(200);expect(deps.run).toHaveBeenCalledWith(actor,'telegram:42','Crie projeto Film',undefined);});
+ it('TG-04 reuses completed run after delivery retry without repeating mutations',async()=>{const {deps,req}=setup();vi.mocked(deps.send).mockRejectedValueOnce(new Error('offline'));expect((await req()).status).toBe(500);expect((await req()).status).toBe(200);await req();expect(deps.run).toHaveBeenCalledTimes(1);expect(deps.send).toHaveBeenCalledTimes(2);});
+ it('TG-05 refuses revoked or no-longer-admin senders',async()=>{const {deps,req}=setup();deps.resolveSender=async()=>null;await req();deps.resolveSender=async()=>actor;deps.isAdmin=async()=>false;await req();expect(deps.run).not.toHaveBeenCalled();});
+ it('TG-01 pairs a single-use code without passing it to the model',async()=>{const {deps,req}=setup();deps.consumePair=vi.fn(async()=>({}));await req({...update,message:{...update.message,text:'/start '+ 'a'.repeat(32)}});expect(deps.consumePair).toHaveBeenCalledWith('a'.repeat(32),'123','123');expect(deps.run).not.toHaveBeenCalled();});
+ it('AUTO-05 persists partial failure and does not replay failed run',async()=>{const {deps,req,saved}=setup();deps.run=vi.fn(async()=>{throw new Error('timeout');});await req();expect(saved.get('telegram:42')?.text).toContain('timeout');await req();expect(deps.run).toHaveBeenCalledTimes(1);});
+ it('refuses concurrent actor execution',async()=>{const {deps,req}=setup();deps.claim=async()=>({id:'busy',kind:'busy'});expect((await req()).status).toBe(503);expect(deps.run).not.toHaveBeenCalled();});
+ it('UI-01 validates app auth and request id',async()=>{const {deps,req}=setup();expect((await req({action:'chat',input:'oi',request_id:'short'},'','')).status).toBe(400);deps.authenticate=async()=>null;expect((await req({action:'status'},'','')).status).toBe(401);expect(deps.run).not.toHaveBeenCalled();});
+ it('UI-02 exposes status, pairing and revoke through app auth',async()=>{const {deps,req}=setup();deps.revoke=vi.fn(async()=>{});expect(await (await req({action:'status'},'','')).json()).toEqual({runs:[]});expect(await (await req({action:'pair'},'','')).json()).toEqual({code:'pair'});await req({action:'revoke'},'','');expect(deps.revoke).toHaveBeenCalledWith(expect.any(Request),actor);});
+ it('chunks long replies and preserves Unicode',()=>{const text='a'.repeat(3499)+'😀fim';const chunks=telegramChunks(text);expect(chunks.join('')).toBe(text);expect(chunks.every(c=>Array.from(c).length<=3500)).toBe(true);});
+});
