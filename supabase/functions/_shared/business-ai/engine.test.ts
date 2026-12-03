@@ -8,11 +8,15 @@ function dependencies(){
  return {deps,snapshots};
 }
 describe('shared configured business executor',()=>{
- it.each([['Bom dia','gpt-4.1-nano','simple'],['Quais pendências do dia','gpt-4o-mini','standard'],['Analise e planeje a semana','gpt-5-mini','complex']])('ROT-03/04: executes %s with real selected model and safe persisted usage',async(input,model,tier)=>{
+ it.each([
+  ['Bom dia','gpt-4.1-nano','simple','Saudação ou confirmação curta, sem operação empresarial.'],
+  ['Quais pendências do dia','gpt-4o-mini','standard','Consulta ou operação empresarial direta.'],
+  ['Analise e planeje a semana','gpt-5-mini','complex','Análise, planejamento ou pedido com múltiplas etapas.']
+ ])('ROT-03/04: executes %s with real selected model and safe persisted usage',async(input,model,tier,reason)=>{
   const {deps,snapshots}=dependencies();const result=await runConfiguredBusiness('owner',input,[],deps);
   expect(result.text).toBe('Resposta real');
   const body=JSON.parse(String(vi.mocked(deps.fetcher!).mock.calls[0][1]!.body));expect(body.model).toBe(model);
-  expect(snapshots.at(-1)?.[0]).toMatchObject({agent_id:'operator',provider:'openai',model,tier,status:'completed',input_tokens:11,output_tokens:7,total_tokens:18});
+  expect(snapshots.at(-1)?.[0]).toMatchObject({agent_id:'operator',provider:'openai',model,tier,reason,status:'completed',input_tokens:11,output_tokens:7,total_tokens:18});
   expect(JSON.stringify(snapshots)).not.toContain('private-key');expect(deps.fetcher).toHaveBeenCalledTimes(1);
   if(tier==='simple'){expect(deps.catalog).not.toHaveBeenCalled();expect(body.tools).toBeUndefined();}
   if(input.includes('pendências'))expect(result.actions[0].call.arguments).toEqual({operation:'daily_pending'});

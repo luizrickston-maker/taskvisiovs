@@ -30,4 +30,10 @@ describe('rotative agent configuration',()=>{
   expect(screen.getByRole('option',{name:'o1 Preview (desativado)'})).toHaveAttribute('aria-disabled','true');
   expect(screen.queryByRole('option',{name:'Gemini 3 Flash'})).not.toBeInTheDocument();
  });
+ it('OBS-02 describes token routing as rules rather than guaranteed savings',()=>{
+  mount();
+  expect(screen.getByText(/regras de complexidade/)).toBeInTheDocument();
+  expect(screen.getByText(/O custo depende dos modelos escolhidos e dos tokens efetivamente usados/)).toBeInTheDocument();
+  expect(screen.queryByText(/garant/i)).not.toBeInTheDocument();
+ });
 });

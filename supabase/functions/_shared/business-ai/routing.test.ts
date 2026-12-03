@@ -10,10 +10,15 @@ describe('business AI rotation',()=>{
     expect(classifyTask('Ok','Analise e planeje a semana').tier).toBe('complex');
     expect(classifyTask('Crie um projeto e depois delegue as tarefas').tier).toBe('complex');
   });
-  it.each([['Bom dia','gpt-4.1-nano','simple',768],['Quais pendências do dia','gpt-4o-mini','standard',2048],['Planeje a semana','gpt-5-mini','complex',4096]])('ROT-02/04: %s uses selected model and same principal key',async(input,model,tier,cap)=>{
+  it.each([
+    ['Bom dia','gpt-4.1-nano','simple',768,'Saudação ou confirmação curta, sem operação empresarial.'],
+    ['Quais pendências do dia','gpt-4o-mini','standard',2048,'Consulta ou operação empresarial direta.'],
+    ['Planeje a semana','gpt-5-mini','complex',4096,'Análise, planejamento ou pedido com múltiplas etapas.']
+  ])('ROT-02/04: %s uses selected model and same principal key',async(input,model,tier,cap,reason)=>{
     const repository=store();const result=await resolveRouting('owner',input,'',repository);
     expect(result.config).toMatchObject({provider:'openai',key:'private-key',model,maxOutputTokens:cap});
     expect(result.audit).toMatchObject({agent_id:'agent',model,tier,max_output_tokens:cap});
+    expect(result.audit.reason).toBe(reason);
     expect(JSON.stringify(result.audit)).not.toContain('private-key');expect(repository.key).toHaveBeenCalledWith('owner','primary');
   });
   it('ROT-02: explicit tier key is used and inactive/foreign keys do not fall back',async()=>{
