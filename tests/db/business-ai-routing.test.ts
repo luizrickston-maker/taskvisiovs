@@ -45,6 +45,15 @@ describe('business daily pending',()=>{
   expect((await db.query('SELECT count(*)::int n FROM business_ai_actions WHERE run_id=$1 AND call_id=$2',[run,'dedup'])).rows[0].n).toBe(1);
   await expect(command('dedup',{operation:'daily_pending',date:'2099-01-01'})).rejects.toThrow('Idempotency key conflict');
  });
+ it('DAY-01: refuses an invented resource or date filter on a fresh call id',async()=>{
+  const resource=await command('fresh-resource',{operation:'daily_pending',resource:'clientes'});
+  expect(resource).toMatchObject({ok:false,error:expect.stringContaining('daily_pending accepts no resource, date or filters')});
+  await reset();
+  const dated=await command('fresh-date',{operation:'daily_pending',date:'2099-01-01'});
+  expect(dated).toMatchObject({ok:false,error:expect.stringContaining('daily_pending accepts no resource, date or filters')});
+  await reset();
+  expect((await db.query('SELECT count(*)::int n FROM business_ai_actions WHERE run_id=$1 AND call_id=$2',[run,'fresh-resource'])).rows[0].n).toBe(1);
+ });
  it('DAY-03: limits data to 100 while retaining exact totals, sorted earliest first',async()=>{
   await reset();await db.query(`INSERT INTO project_tasks(user_id,workspace_id,title,status,deadline) SELECT $1,$2,'Batch '||n,'todo',$3::date-2 FROM generate_series(1,110) n`,[actor,ws,day]);
   const result=await command('bounded');expect(result.records).toHaveLength(100);expect(result.total).toBe(115);expect(result.counts.project_tasks).toBe(111);expect(result.truncated).toBe(true);
