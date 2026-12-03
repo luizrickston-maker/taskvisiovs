@@ -55,14 +55,14 @@ Open questions: none. Live provider access and actual savings remain external ve
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| ROT-01 | Intent routing | Execute | Pending |
-| ROT-02 | Config selection | Execute | Pending |
-| ROT-03 | Shared configuration | Execute | Pending |
-| ROT-04 | Model evidence | Execute | Pending |
-| DAY-01 | Pending tool | Execute | Pending |
-| DAY-02 | Scoped summary | Execute | Pending |
-| DAY-03 | Bounds and totals | Execute | Pending |
-| DAY-04 | Audit and authorization | Execute | Pending |
-| DAY-05 | Failure semantics | Execute | Pending |
-| OBS-01 | Run model display | Execute | Pending |
-| OBS-02 | Configuration validation | Execute | Pending |
+| ROT-01 | Intent routing | Execute | Verified |
+| ROT-02 | Config selection | Execute | Verified |
+| ROT-03 | Shared configuration | Execute | Verified |
+| ROT-04 | Model evidence | Execute | Verified |
+| DAY-01 | Pending tool | Execute | Verified |
+| DAY-02 | Scoped summary | Execute | Verified |
+| DAY-03 | Bounds and totals | Execute | Verified |
+| DAY-04 | Audit and authorization | Execute | Verified |
+| DAY-05 | Failure semantics | Execute | Verified |
+| OBS-01 | Run model display | Execute | Verified |
+| OBS-02 | Configuration validation | Execute | Verified |
