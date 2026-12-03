@@ -49,7 +49,7 @@ T5 -> T6
 **Tests**: unit for tool results, errors, budgets and provider formats
 **Gate**: Quick
 **Done when**: The agent consumes actual tool outcomes before answering and handles failures.
-**Status**: Pending
+**Status**: Complete. Eight domain tests pass. AUTO-04/05 and budget edge cases map to assertions in agent.test.ts on actual result payloads, final text, refusal and failure. Provider formats are checked for both native Anthropic and OpenAI-compatible responses. Schema output retains record IDs for subsequent actions.
 
 ### T3: Channel request router
 

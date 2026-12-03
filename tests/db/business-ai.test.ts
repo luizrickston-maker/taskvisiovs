@@ -37,6 +37,7 @@ describe('business AI database authorization', () => {
    const rows = await db.query('SELECT id,workspace_id,user_id FROM projects WHERE project=$1',['AI created']);
    expect(rows.rows).toHaveLength(1); expect(rows.rows[0].workspace_id).toBe(ws); expect(rows.rows[0].user_id).toBe(actor);
    created = rows.rows[0].id;
+   expect(result.record.id).toBe(created);
  });
  it('AUTO-03 returns a recorded creation without creating twice', async () => {
    const result = await command('create', { operation:'create', resource:'projects', data:{ project:'AI created', task:'Scope', priority:3, status:'todo' } });
@@ -55,6 +56,11 @@ describe('business AI database authorization', () => {
    expect(result.ok).toBe(false);
    await db.query('RESET ROLE');
    expect((await db.query("SELECT count(*)::int AS n FROM briefings WHERE title='Invalid'")).rows[0].n).toBe(0);
+ });
+ it('AUTO-01 lists stable identifiers and protects business classification', async()=>{
+   const result=await command('list',{operation:'list',resource:'projects'});
+   expect(result.records.find((r:any)=>r.id===created)?.project).toBe('AI created');
+   expect((await command('personal',{operation:'update',resource:'projects',id:created,data:{is_corporate:false}})).ok).toBe(false);
  });
  it('AUTO-01 updates and deletes by exact id and records actual results', async () => {
    expect((await command('update',{operation:'update',resource:'projects',id:created,data:{status:'done'}})).record.status).toBe('done');

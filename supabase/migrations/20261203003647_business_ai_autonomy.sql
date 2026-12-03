@@ -102,7 +102,8 @@ DECLARE
  v_fk record;
  v_limit integer := LEAST(GREATEST(COALESCE((p_command->>'limit')::integer,25),1),100);
  v_offset integer := LEAST(GREATEST(COALESCE((p_command->>'offset')::integer,0),0),10000);
- v_blocked text[] := ARRAY['id','workspace_id','user_id','created_by','created_by_user_id','owner_user_id','created_at','updated_at',
+ v_hidden text[] := ARRAY['magic_link_token','magic_link_expires_at','access_token','refresh_token','api_key','password','token','portal_token'];
+ v_blocked text[] := ARRAY['id','workspace_id','user_id','created_by','created_by_user_id','owner_user_id','created_at','updated_at','is_corporate',
    'magic_link_token','magic_link_expires_at','access_token','refresh_token','api_key','password','token','portal_token','api_key_id','api_key_id_simple','api_key_id_standard','api_key_id_complex'];
 BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Unauthorized' USING ERRCODE='42501'; END IF;
@@ -139,7 +140,7 @@ BEGIN
      IF v_resource='projects' THEN v_scope := v_scope || ' AND r.is_corporate=true'; END IF;
      IF v_op='describe' THEN
        SELECT jsonb_agg(jsonb_build_object('field',column_name,'type',data_type,'required',is_nullable='NO' AND column_default IS NULL,'writable',NOT(column_name=ANY(v_blocked))) ORDER BY ordinal_position)
-       INTO v_result FROM information_schema.columns WHERE table_schema='public' AND table_name=v_resource AND NOT(column_name=ANY(v_blocked));
+       INTO v_result FROM information_schema.columns WHERE table_schema='public' AND table_name=v_resource AND NOT(column_name=ANY(v_hidden));
        v_result := jsonb_build_object('ok',true,'schema',v_result,'operations',jsonb_build_array('list','create','update','delete'));
      ELSE
        FOR v_key IN SELECT jsonb_object_keys(v_filters) LOOP
@@ -149,7 +150,7 @@ BEGIN
        END LOOP;
        IF v_op='list' THEN
          EXECUTE format('SELECT COALESCE(jsonb_agg(to_jsonb(q) - $1),''[]''::jsonb) FROM (SELECT r.* FROM public.%I r WHERE %s ORDER BY r.id LIMIT %s OFFSET %s) q',v_resource,v_scope,v_limit,v_offset)
-           INTO v_result USING v_blocked;
+           INTO v_result USING v_hidden;
          v_result := jsonb_build_object('ok',true,'records',v_result,'limit',v_limit,'offset',v_offset);
        ELSIF v_op IN ('create','update','delete') THEN
          IF v_op IN ('update','delete') THEN
@@ -204,7 +205,7 @@ BEGIN
            EXECUTE format('DELETE FROM public.%I r WHERE r.id=$1 AND %s RETURNING to_jsonb(r)',v_resource,v_scope) INTO v_result USING v_id;
          END IF;
          IF v_result IS NULL THEN RAISE EXCEPTION 'Mutation was not applied'; END IF;
-         v_result:=jsonb_build_object('ok',true,'operation',v_op,'record',v_result-v_blocked);
+         v_result:=jsonb_build_object('ok',true,'operation',v_op,'record',v_result-v_hidden);
        ELSE RAISE EXCEPTION 'Unknown operation'; END IF;
      END IF;
    END IF;

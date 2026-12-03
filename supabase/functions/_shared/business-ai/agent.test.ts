@@ -1,0 +1,43 @@
+import { describe, expect, it, vi } from 'vitest';
+import { runAgent, type ToolCall } from './agent';
+import { buildProviderRequest, completeProvider, parseProviderResponse } from './provider';
+const call: ToolCall = {id:'c1',name:'business',arguments:{operation:'create',resource:'projects',data:{project:'Film'}}};
+describe('business-ai agent tool execution', () => {
+ it('AUTO-04 gives persisted outcomes to the model before answering', async () => {
+   const complete = vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'Projeto Film criado.',calls:[]});
+   const result = await runAgent('Crie Film',[],{complete,execute:async()=>({ok:true,record:{id:'p1',project:'Film'}})});
+   expect(result.text).toBe('Projeto Film criado.');
+   expect(JSON.parse(complete.mock.calls[1][0].find((t:any)=>t.role==='tool').content)).toEqual({ok:true,record:{id:'p1',project:'Film'}});
+   expect(result.actions[0].result.ok).toBe(true);
+ });
+ it('AUTO-05 includes actual failure even if the model claims success', async () => {
+   const complete=vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'Feito',calls:[]});
+   const result=await runAgent('Crie',[],{complete,execute:async()=>({ok:false,error:'Campo obrigatorio ausente'})});
+   expect(result.text).toContain('Campo obrigatorio ausente');expect(result.actions[0].result.ok).toBe(false);
+ });
+ it('stops at tool budget without starting the oversized batch', async () => {
+   const execute=vi.fn();const result=await runAgent('Crie',[],{complete:async()=>({text:'',calls:[call, {...call,id:'c2'}]}),execute},2,1);
+   expect(result.limited).toBe(true);expect(execute).not.toHaveBeenCalled();
+ });
+ it('stops after unknown transport outcome instead of retrying writes', async () => {
+   const complete=vi.fn().mockResolvedValue({text:'',calls:[call]});
+   await expect(runAgent('Crie',[],{complete,execute:async()=>{throw new Error('timeout');}})).rejects.toThrow('timeout');
+   expect(complete).toHaveBeenCalledTimes(1);
+ });
+ it('rejects unknown tools without executing them', async()=>{
+   const execute=vi.fn();const complete=vi.fn().mockResolvedValueOnce({text:'',calls:[{...call,name:'sql'}]}).mockResolvedValueOnce({text:'Falha',calls:[]});
+   const result=await runAgent('Apague',[],{complete,execute});expect(execute).not.toHaveBeenCalled();expect(result.text).toContain('Ferramenta desconhecida');
+ });
+ it('accepts native Anthropic tool_use and combines tool_result messages',()=>{
+   expect(parseProviderResponse('anthropic',{content:[{type:'tool_use',id:'a',name:'business',input:{operation:'catalog'}}]}).calls[0].arguments).toEqual({operation:'catalog'});
+   const req=buildProviderRequest({provider:'anthropic',key:'secret',model:'anthropic/claude-model'},[{role:'user',content:'oi'},{role:'assistant',content:'',calls:[call]},{role:'tool',content:'{"ok":true}',callId:'c1'}]);
+   expect(req.url).toBe('https://api.anthropic.com/v1/messages');expect(req.body.model).toBe('claude-model');expect(req.body.messages.at(-1)?.content).toEqual([{type:'tool_result',tool_use_id:'c1',content:'{"ok":true}'}]);
+ });
+ it('accepts OpenAI-compatible native tool calls and rejects malformed arguments',()=>{
+   expect(parseProviderResponse('openai',{choices:[{message:{tool_calls:[{id:'a',function:{name:'business',arguments:'{"operation":"list"}'}}]}}]}).calls[0].arguments.operation).toBe('list');
+   expect(()=>parseProviderResponse('google',{choices:[{message:{tool_calls:[{id:'a',function:{name:'business',arguments:'broken'}}]}}]})).toThrow();
+ });
+ it('AUTO-05 throws HTTP provider errors and does not expose credentials',async()=>{
+   await expect(completeProvider({provider:'openai',key:'sensitive',model:'gpt-model'},[],async()=>new Response('secret',{status:429}))).rejects.toThrow('HTTP 429');
+ });
+});
