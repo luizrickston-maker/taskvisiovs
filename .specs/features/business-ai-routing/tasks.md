@@ -50,7 +50,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6
 **Tests**: Additive provider/agent integration tests
 **Gate**: Quick
 **Done when**: DAY-01/05 and ROT-04 payload outcomes pass without weakening existing assertions.
-**Status**: Pending
+**Status**: Complete. 47 business-domain tests pass; five new runtime-routing cases assert daily result before generation, failed-read early refusal, actual catalog enum, no tools for greetings, exact output budgets/GPT-5 reasoning setting, real/zero/unknown usage and usage-before-output-limit failure. Existing failed-write/transport/budget tests remain unchanged. Targeted lint passes. All new tests map to DAY-01/05 or ROT-04.
 
 ### T4: Shared server wiring
 **What**: Load default/explicit agent, resolve owned keys, persist route/usage and invoke daily read tool through same executor.

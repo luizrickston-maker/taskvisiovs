@@ -1,13 +1,16 @@
 import { BUSINESS_SYSTEM, BUSINESS_TOOL, type ToolCall, type Turn } from './agent.ts';
 
-export interface ProviderConfig { provider: string; key: string; model: string; prompt?: string; temperature?: number }
+export interface ProviderConfig { provider: string; key: string; model: string; prompt?: string; temperature?: number; maxOutputTokens?: number; timeoutMs?: number; resources?: Record<string,string>; conversationalOnly?: boolean }
+export interface TokenUsage { input_tokens: number|null; output_tokens: number|null; total_tokens: number|null }
 interface ProviderBlock {type:string;text?:string;id?:string;name?:string;input?:Record<string,unknown>}
 interface ProviderPayload {content?:ProviderBlock[];choices?:{message?:{content?:string;tool_calls?:{id:string;function:{name:string;arguments:string}}[]}}[]}
 export function buildProviderRequest(config: ProviderConfig, turns: Turn[]) {
   const provider = config.provider.toLowerCase();
   const native = provider !== 'openrouter';
   const model = native && config.model.includes('/') ? config.model.slice(config.model.indexOf('/') + 1) : config.model;
-  const system = `${config.prompt || ''}\n\n${BUSINESS_SYSTEM}\nData atual: ${new Intl.DateTimeFormat('en-CA', { timeZone:'America/Sao_Paulo', year:'numeric',month:'2-digit',day:'2-digit' }).format(new Date())}`;
+  const tool=config.resources ? {...BUSINESS_TOOL,parameters:{...BUSINESS_TOOL.parameters,properties:{...BUSINESS_TOOL.parameters.properties,resource:{...BUSINESS_TOOL.parameters.properties.resource,enum:Object.keys(config.resources)}}}} : BUSINESS_TOOL;
+  const system = `${config.prompt || ''}\n\n${BUSINESS_SYSTEM}\n${config.resources ? 'Catalogo real de recursos (somente estes nomes): '+JSON.stringify(config.resources) : ''}\nData atual: ${new Intl.DateTimeFormat('en-CA', { timeZone:'America/Sao_Paulo', year:'numeric',month:'2-digit',day:'2-digit' }).format(new Date())}`;
+  const maxTokens=config.maxOutputTokens ?? 4096;
   if (provider === 'anthropic') {
     const messages: { role:string; content:unknown[] }[] = [];
     for (const turn of turns) {
@@ -18,13 +21,14 @@ export function buildProviderRequest(config: ProviderConfig, turns: Turn[]) {
       if (messages.at(-1)?.role === role) messages.at(-1)!.content.push(...content);
       else messages.push({role,content});
     }
-    return { url:'https://api.anthropic.com/v1/messages', headers:{'x-api-key':config.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'}, body:{model,system,messages,max_tokens:4096,tools:[{name:BUSINESS_TOOL.name,description:BUSINESS_TOOL.description,input_schema:BUSINESS_TOOL.parameters}]} };
+    return { url:'https://api.anthropic.com/v1/messages', headers:{'x-api-key':config.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'}, body:{model,system,messages,max_tokens:maxTokens,...(config.conversationalOnly?{}:{tools:[{name:tool.name,description:tool.description,input_schema:tool.parameters}]})} };
   }
   const urls: Record<string,string> = { openai:'https://api.openai.com/v1/chat/completions',google:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',gemini:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions' };
   if (!urls[provider]) throw new Error('Provedor de IA nao suportado.');
   const messages = [{role:'system',content:system}, ...turns.map(t => ({role:t.role,content:t.content || null,...(t.callId ? {tool_call_id:t.callId} : {}),...(t.calls ? {tool_calls:t.calls.map(c => ({id:c.id,type:'function',function:{name:c.name,arguments:JSON.stringify(c.arguments)}}))} : {})}))];
-  const tokenLimit=provider==='openai'?{max_completion_tokens:4096}:{max_tokens:4096};
-  return { url:urls[provider],headers:{Authorization:`Bearer ${config.key}`,'Content-Type':'application/json'},body:{model,messages,stream:false,...tokenLimit,tools:[{type:'function',function:BUSINESS_TOOL}]} };
+  const tokenLimit=provider==='openai'?{max_completion_tokens:maxTokens}:{max_tokens:maxTokens};
+  const reasoning=provider==='openai' && /^gpt-5(?:[.-]|$)/.test(model)?{reasoning_effort:'low'}:{};
+  return { url:urls[provider],headers:{Authorization:`Bearer ${config.key}`,'Content-Type':'application/json'},body:{model,messages,stream:false,...tokenLimit,...reasoning,...(config.conversationalOnly?{}:{tools:[{type:'function',function:tool}]})} };
 }
 
 export function parseProviderResponse(provider: string, payload: unknown): { text:string; calls:ToolCall[] } {
@@ -46,9 +50,20 @@ export function parseProviderResponse(provider: string, payload: unknown): { tex
   })};
 }
 
-export async function completeProvider(config: ProviderConfig, turns: Turn[], fetcher: typeof fetch = fetch) {
+export function providerUsage(payload: unknown):TokenUsage {
+  const root=payload && typeof payload==='object'?payload as {usage?:Record<string,unknown>}:{};
+  const usage=root.usage ?? {};
+  const token=(value:unknown)=>typeof value==='number' && Number.isSafeInteger(value) && value>=0?value:null;
+  const input=token(usage.prompt_tokens ?? usage.input_tokens),output=token(usage.completion_tokens ?? usage.output_tokens);
+  return {input_tokens:input,output_tokens:output,total_tokens:token(usage.total_tokens) ?? (input!==null && output!==null?input+output:null)};
+}
+export async function completeProvider(config: ProviderConfig, turns: Turn[], fetcher: typeof fetch = fetch, onUsage?:(usage:TokenUsage)=>void|Promise<void>) {
   const req = buildProviderRequest(config,turns);
-  const response = await fetcher(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:AbortSignal.timeout(20000)});
+  const response = await fetcher(req.url,{method:'POST',headers:req.headers,body:JSON.stringify(req.body),signal:AbortSignal.timeout(config.timeoutMs ?? 20000)});
   if (!response.ok) throw new Error(`Provedor de IA recusou a chamada (HTTP ${response.status}).`);
-  return parseProviderResponse(config.provider,await response.json());
+  const payload=await response.json();
+  const usage=providerUsage(payload);
+  if(onUsage) await onUsage(usage);
+  if(payload?.choices?.[0]?.finish_reason==='length' || payload?.stop_reason==='max_tokens') throw new Error('O modelo atingiu o limite de saida. Consulte o historico antes de continuar.');
+  return {...parseProviderResponse(config.provider,payload),usage};
 }
