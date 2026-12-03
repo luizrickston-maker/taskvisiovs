@@ -32,7 +32,7 @@ Open questions: none. Live provider access and actual savings remain external ve
 1. WHEN routing is enabled THEN pure greetings/thanks SHALL select simple, operational reads/writes SHALL select standard, analysis/planning/multi-step requests SHALL select complex even when prefixed by a greeting; short referential follow-ups SHALL consider the preceding user request. (ROT-01)
 2. WHEN a tier is selected THEN the server SHALL use its configured model and active key owned by the actor, falling back to the principal key only when no tier key is selected; explicit foreign/inactive keys, provider/model mismatches and known shutdown o1-preview SHALL fail clearly before provider calls. Disabled routing SHALL retain the main model. (ROT-02)
 3. WHEN agent configuration is loaded THEN both channels SHALL resolve the same explicit agent or active default, and missing defaults SHALL remain visible as a system fallback rather than silently selecting an unrelated agent. (ROT-03)
-4. WHEN a model is invoked THEN the run SHALL record actual provider/model/tier/reason and returned input/output token counts, including zero/unknown usage honestly; classify locally without a paid routing call and bound completion output by tier. (ROT-04)
+4. WHEN a model is invoked THEN the run SHALL record actual provider/model/tier/reason and returned input/output token counts, including zero/unknown usage honestly; classify locally without a paid routing call and bound completion output by tier — 768 tokens for simple, 2048 for standard and 4096 for complex, never above the agent's own max_tokens. (ROT-04)
 
 ### P1: Read daily pending work safely
 
