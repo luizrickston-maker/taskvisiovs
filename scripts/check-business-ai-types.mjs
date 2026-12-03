@@ -2,8 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 
-const baseline = 'C:/Users/Luiz Rickston/taskvisiovs';
 const current = process.cwd();
+if(!process.argv[2]) {
+ console.error('Usage: node scripts/check-business-ai-types.mjs <separate-baseline-checkout>');
+ process.exit(2);
+}
+const baseline = path.resolve(process.argv[2]);
+if(baseline.toLowerCase()===current.toLowerCase()) throw new Error('Baseline must be a separate checkout from before the feature.');
 function diagnostics(root) {
  const file=ts.readConfigFile(path.join(root,'tsconfig.app.json'),ts.sys.readFile);
  const config=ts.parseJsonConfigFileContent(file.config,ts.sys,root);

@@ -75,7 +75,7 @@ O modelo recebe historico recente da mesma conta/empresa e resultados solicitado
 
 ## Verificacao local
 
-`npm.cmd test`, `npm.cmd run test:db`, `npm.cmd run build`, ESLint dos novos modulos e typecheck do adaptador. `scripts/check-business-ai-types.mjs` compara diagnosticos TypeScript com o repositorio base, que ja possui erros em modulos financeiros/tipos gerados. Nenhum teste existente foi desabilitado.
+`npm.cmd test`, `npm.cmd run test:db`, `npm.cmd run build`, ESLint dos novos modulos e typecheck do adaptador. `node scripts/check-business-ai-types.mjs <checkout-base-separado>` compara diagnosticos com uma copia anterior a mudanca, que ja possui erros em modulos financeiros/tipos gerados. O script recusa comparar a pasta consigo mesma. Nenhum teste existente foi desabilitado.
 
 Referencias: https://core.telegram.org/bots/api#setwebhook e https://supabase.com/docs/guides/functions/auth.
 
