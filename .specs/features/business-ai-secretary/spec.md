@@ -54,11 +54,11 @@ Open questions: none. Cost of the extra history is bounded by the same ceiling a
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| SEC-01 | Execute from what the user already said | Execute | Pending |
-| SEC-02 | Execute from what the user already said | Execute | Pending |
-| SEC-03 | Execute from what the user already said | Execute | Pending |
-| SEC-04 | Execute from what the user already said | Execute | Pending |
-| SEC-05 | Execute from what the user already said | Execute | Pending |
-| SEC-06 | Keep context across requests | Execute | Pending |
-| SEC-07 | Keep context across requests | Execute | Pending |
-| SEC-08 | Do not regress what works | Execute | Pending |
+| SEC-01 | Execute from what the user already said | Execute | Verified |
+| SEC-02 | Execute from what the user already said | Execute | Verified |
+| SEC-03 | Execute from what the user already said | Execute | Verified |
+| SEC-04 | Execute from what the user already said | Execute | Verified |
+| SEC-05 | Execute from what the user already said | Execute | Verified |
+| SEC-06 | Keep context across requests | Execute | Verified |
+| SEC-07 | Keep context across requests | Execute | Verified |
+| SEC-08 | Do not regress what works | Execute | Verified |
