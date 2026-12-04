@@ -62,11 +62,11 @@ Open questions: none. Live behaviour after publication remains external verifica
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| REL-01 | Failures are actionable, not raw | Execute | Pending |
-| REL-02 | Failures are actionable, not raw | Execute | Pending |
-| REL-03 | Destructive work actually happens | Execute | Pending |
-| REL-04 | Destructive work actually happens | Execute | Pending |
-| REL-05 | Missing data is looked up, not reported | Execute | Pending |
-| REL-06 | Status tells the truth | Execute | Pending |
-| REL-07 | Status tells the truth | Execute | Pending |
-| REL-08 | Status tells the truth | Execute | Pending |
+| REL-01 | Failures are actionable, not raw | Execute | Verified |
+| REL-02 | Failures are actionable, not raw | Execute | Verified |
+| REL-03 | Destructive work actually happens | Execute | Implementing |
+| REL-04 | Destructive work actually happens | Execute | Implementing |
+| REL-05 | Missing data is looked up, not reported | Execute | Implementing |
+| REL-06 | Status tells the truth | Execute | Verified |
+| REL-07 | Status tells the truth | Execute | Verified |
+| REL-08 | Status tells the truth | Execute | Verified |
