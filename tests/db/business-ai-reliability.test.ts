@@ -30,8 +30,10 @@ async function command(call: string, value: unknown, runId = run, user = actor) 
 /** The manager must never see PostgreSQL's raw cast error. */
 function expectActionable(result: { ok?: boolean; code?: string; error?: string }, error: string) {
   expect(result).toMatchObject({ ok: false, code: 'P0001', error });
-  expect(JSON.stringify(result)).not.toContain('invalid input syntax');
-  expect(JSON.stringify(result)).not.toContain('type uuid');
+  // Locale-independent on purpose: this PostgreSQL reports a cast failure in
+  // pt-BR (`sintaxe de entrada é inválida para tipo uuid`), so an English
+  // substring check would never discriminate. The SQLSTATE does.
+  expect(result.code).not.toBe('22P02');
 }
 
 async function countTasks(title: string) {
@@ -233,5 +235,30 @@ describe('business AI write reliability', () => {
     expect(ours.ok).toBe(true);
     expect(ours.records.some((record: { title: string }) => record.title === 'Tarefa deles')).toBe(false);
     expect(ours.records.some((record: { title: string }) => record.title === 'Primeira tentativa')).toBe(false);
+  });
+
+  it('REL-01: a workflow cast is refused with the same actionable message', async () => {
+    const settle = await command('rel01-workflow-settle', {
+      operation: 'workflow', workflow: 'settle_charge', data: { id: 'Marketing', amount: 10 }
+    });
+    expectActionable(settle, 'Field value on settle_charge expects a UUID id; use list to obtain it before writing.');
+
+    const delegate = await command('rel01-workflow-delegate', {
+      operation: 'workflow', workflow: 'delegate_process', data: { process_id: 'Mateus', assigned_to_user_id: mateus }
+    });
+    expectActionable(delegate, 'Field value on delegate_process expects a UUID id; use list to obtain it before writing.');
+  });
+
+  it('REL-01: an integration cast never escapes as a driver error', async () => {
+    await reset();
+    await db.query('SET ROLE service_role');
+    const attempt = db.query('SELECT business_ai_prepare_integration($1,$2,$3,$4,$5) AS result', [
+      run, 'rel01-integration',
+      { function_name: 'create-client-charge', data: { client_id: 'Marketing', descricao: 'x', valor: 1, due_date: '2026-12-04' } },
+      'a'.repeat(64), 'b'.repeat(64)
+    ]);
+    await expect(attempt).rejects.toThrow(
+      'Field client_id on create-client-charge expects a UUID id; use list to obtain it before writing.'
+    );
   });
 });

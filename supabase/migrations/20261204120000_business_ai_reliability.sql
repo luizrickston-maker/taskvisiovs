@@ -203,9 +203,64 @@ BEGIN
        ELSE RAISE EXCEPTION 'Unknown operation'; END IF;
      END IF;
    END IF;
- EXCEPTION WHEN OTHERS THEN
+ EXCEPTION WHEN invalid_text_representation THEN
+   -- REL-01: a workflow or integration casts its own identifiers outside this
+   -- function's guard. Translate PostgreSQL's locale-dependent cast error into
+   -- the same actionable refusal the resource path already produces, so the
+   -- manager never sees `sintaxe de entrada é inválida para tipo uuid`.
+   v_result:=jsonb_build_object('ok',false,'error',
+     format('Field value on %s expects a UUID id; use list to obtain it before writing.',
+            COALESCE(p_command->>'workflow',p_command->>'function_name',v_resource,v_op)),
+     'code','P0001');
+ WHEN OTHERS THEN
    v_result:=jsonb_build_object('ok',false,'error',SQLERRM,'code',SQLSTATE);
  END;
  INSERT INTO public.business_ai_actions(run_id,call_id,command,result) VALUES(p_run_id,p_call_id,p_command,v_result);
  RETURN v_result;
+END $$;
+
+-- REL-01: the integration ticket path casts its target id outside
+-- business_ai_command entirely, so a display name escaped as a raw driver
+-- error and http.ts rendered it to the manager. Same refusal, same wording,
+-- raised where the cast actually happens.
+CREATE OR REPLACE FUNCTION public.business_ai_prepare_integration(p_run_id uuid,p_call_id text,p_command jsonb,p_token_hash text,p_body_hash text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public,pg_temp AS $$
+DECLARE v_run public.business_ai_runs; v_old public.business_ai_actions; v_func text:=p_command->>'function_name';
+ v_table text; v_key text; v_ws uuid;
+BEGIN
+ IF current_user<>'service_role' THEN RAISE EXCEPTION 'Service only' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_run FROM public.business_ai_runs WHERE id=p_run_id;
+ IF v_run.id IS NULL OR v_run.status<>'running' OR NOT public.is_workspace_admin(v_run.workspace_id,v_run.actor_id) THEN RAISE EXCEPTION 'Forbidden integration'; END IF;
+ IF p_token_hash !~ '^[a-f0-9]{64}$' OR p_body_hash !~ '^[a-f0-9]{64}$' OR p_call_id IS NULL OR length(p_call_id) NOT BETWEEN 1 AND 200 THEN RAISE EXCEPTION 'Invalid ticket'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_run_id::text,0));
+ SELECT * INTO v_old FROM public.business_ai_actions WHERE run_id=p_run_id AND call_id=p_call_id;
+ IF v_old.id IS NOT NULL THEN
+  IF v_old.command<>p_command THEN RAISE EXCEPTION 'Idempotency key conflict'; END IF;
+  RETURN jsonb_build_object('execute',false,'result',v_old.result);
+ END IF;
+ CASE v_func
+  WHEN 'create-client-charge' THEN v_table:='clients'; v_key:='client_id';
+  WHEN 'send-charge-now' THEN v_table:='client_charges'; v_key:='charge_id';
+  WHEN 'generate-briefing-magic-link' THEN v_table:='briefings'; v_key:='briefing_id';
+  WHEN 'generate-video-briefing-magic-link' THEN v_table:='video_editing_briefings'; v_key:='video_editing_briefing_id';
+  WHEN 'invite-client-user','generate-client-portal-link' THEN v_table:='clients'; v_key:='clientId';
+  WHEN 'frameio-create-structure' THEN
+    IF p_command->'data'->>'mode' IS DISTINCT FROM 'list_projects' THEN v_table:='clients';v_key:='clientId';END IF;
+  WHEN 'create-collaborator' THEN NULL;
+  ELSE RAISE EXCEPTION 'Forbidden integration';
+ END CASE;
+ IF v_table IS NOT NULL THEN
+  BEGIN
+   EXECUTE format('SELECT workspace_id FROM public.%I WHERE id=$1',v_table) INTO v_ws USING (p_command->'data'->>v_key)::uuid;
+  EXCEPTION WHEN invalid_text_representation THEN
+   RAISE EXCEPTION 'Field % on % expects a UUID id; use list to obtain it before writing.',v_key,v_func;
+  END;
+  IF v_ws IS DISTINCT FROM v_run.workspace_id THEN RAISE EXCEPTION 'Integration target outside workspace'; END IF;
+ END IF;
+ IF (p_command->'data' ? 'workspace_id' AND p_command->'data'->>'workspace_id' IS DISTINCT FROM v_run.workspace_id::text)
+ OR (p_command->'data' ? 'workspaceId' AND p_command->'data'->>'workspaceId' IS DISTINCT FROM v_run.workspace_id::text) THEN RAISE EXCEPTION 'Integration workspace mismatch'; END IF;
+ INSERT INTO public.business_ai_actions(run_id,call_id,command,result) VALUES(p_run_id,p_call_id,p_command,'{"ok":false,"pending":true,"error":"Resultado externo ainda nao confirmado; nao repetir automaticamente."}');
+ INSERT INTO public.business_ai_function_tickets(token_hash,run_id,actor_id,workspace_id,function_name,body_hash)
+ VALUES(p_token_hash,p_run_id,v_run.actor_id,v_run.workspace_id,v_func,p_body_hash);
+ RETURN jsonb_build_object('execute',true);
 END $$;
