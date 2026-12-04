@@ -104,6 +104,7 @@ describe('business-ai agent tool execution', () => {
    expect(BUSINESS_SYSTEM).toContain('Nunca emita tokens entre colchetes como [REQUEST_DELETE: ...]');
    expect(BUSINESS_SYSTEM).toContain('troque a chamada da ferramenta por intencao escrita');
    expect(BUSINESS_SYSTEM).toContain('Se o gestor ja confirmou, execute na hora, sem perguntar de novo');
+   expect(BUSINESS_SYSTEM).toContain('Todas as operacoes devem passar pela ferramenta');
  });
  it('REL-05: prompt resolves named records with list before declaring missing data',()=>{
    expect(BUSINESS_SYSTEM).toContain('resolva o id com list antes de dizer que o dado falta');

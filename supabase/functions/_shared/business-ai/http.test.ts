@@ -57,4 +57,10 @@ describe('business-ai channel HTTP',()=>{
    await req();
    expect(finish).toHaveBeenCalledWith('telegram:42','Ola! Como posso ajudar?',false);
  });
+ it('REL-07: a limited run finishes as failed even when its actions succeeded',async()=>{
+   const {deps,req}=setup();const finish=vi.fn(async()=>{});deps.finish=finish;
+   deps.run=vi.fn(async()=>runResult('Limite de operacoes atingido.',[action('c1',true)],true));
+   await req();
+   expect(finish).toHaveBeenCalledWith('telegram:42','Limite de operacoes atingido.',true);
+ });
 });
