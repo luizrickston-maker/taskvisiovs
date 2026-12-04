@@ -1,4 +1,4 @@
-import type { AgentResult } from './agent.ts';
+import { runFailed, type AgentResult } from './agent.ts';
 
 export type Actor = { userId:string; workspaceId:string };
 export type Claim = { id:string; kind:'new'|'cached'|'busy'; text?:string; delivered?:boolean };
@@ -31,7 +31,8 @@ async function execute(deps:BusinessHTTPDeps,actor:Actor,key:string,input:string
   if (claim.kind!=='new') return {...claim,text:claim.text || 'Ja existe uma execucao em andamento. Consulte o historico antes de repetir.'};
   try {
     const result=await deps.run(actor,claim.id,input,agentId);
-    await deps.finish(claim.id,result.text,result.limited || result.actions.some(action=>!action.result.ok));
+    // REL-06/REL-07: failed only when nothing succeeded after the last failure.
+    await deps.finish(claim.id,result.text,runFailed(result.actions,result.limited));
     return {...claim,text:result.text};
   } catch(error) {
     const text=`Execucao interrompida: ${errorText(error)} Operacoes anteriores podem ter sido aplicadas. Consulte o historico (execucao ${claim.id}) antes de repetir.`;

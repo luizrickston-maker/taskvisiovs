@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runAgent, BUSINESS_SYSTEM, BUSINESS_TOOL, type ToolCall, type Turn } from './agent';
+import { runAgent, runFailed, BUSINESS_SYSTEM, BUSINESS_TOOL, type ToolCall, type Turn } from './agent';
 import { buildProviderRequest, completeProvider, parseProviderResponse } from './provider';
 const call: ToolCall = {id:'c1',name:'business',arguments:{operation:'create',resource:'projects',data:{project:'Film'}}};
+const okResult = {ok:true,record:{id:'p1',project:'Film'}} as const;
+const failResult = {ok:false,error:'Field assigned_to on project_tasks expects a UUID id; use list to obtain it before writing.'} as const;
 describe('business-ai agent tool execution', () => {
  it('requires clarification or further lookup for ambiguous record names',()=>{
    expect(BUSINESS_SYSTEM).toContain('Se houver nomes ambiguos, consulte mais dados ou pergunte ao gestor.');
@@ -95,5 +97,62 @@ describe('business-ai agent tool execution', () => {
    expect(turns).toHaveLength(25);
    expect(turns[0]).toMatchObject({role:'user',content:'pedido 0'});
    expect(turns[23]).toMatchObject({role:'assistant',content:'resposta 11'});
+ });
+ it('REL-03/REL-04: prompt forces destructive work through the tool in the same turn',()=>{
+   expect(BUSINESS_SYSTEM).toContain('Operacoes destrutivas (delete, cancelar, excluir, limpar) executam pela ferramenta no mesmo turno');
+   expect(BUSINESS_SYSTEM).toContain('pedir confirmacao em texto e esperar nao e aceitavel');
+   expect(BUSINESS_SYSTEM).toContain('Nunca emita tokens entre colchetes como [REQUEST_DELETE: ...]');
+   expect(BUSINESS_SYSTEM).toContain('troque a chamada da ferramenta por intencao escrita');
+   expect(BUSINESS_SYSTEM).toContain('Se o gestor ja confirmou, execute na hora, sem perguntar de novo');
+ });
+ it('REL-05: prompt resolves named records with list before declaring missing data',()=>{
+   expect(BUSINESS_SYSTEM).toContain('resolva o id com list antes de dizer que o dado falta');
+   expect(BUSINESS_SYSTEM).toContain('nunca diga que um valor esta indisponivel quando pode ser consultado');
+ });
+ it('REL-06: a run with no failures keeps the model answer and is not failed',async()=>{
+   const complete=vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'Projeto Film criado.',calls:[]});
+   const result=await runAgent('Crie',[],{complete,execute:async()=>okResult});
+   expect(result.text).toBe('Projeto Film criado.');
+   expect(runFailed(result.actions)).toBe(false);
+ });
+ it('REL-06: failure then success keeps the model answer, is not failed and keeps the refusal in history',async()=>{
+   const attempt:ToolCall={...call,id:'c1'};
+   const recovery:ToolCall={...call,id:'c2',arguments:{operation:'list',resource:'collaborators'}};
+   let round=0;
+   const complete=vi.fn(async()=>{
+     round++;
+     if(round===1) return {text:'',calls:[attempt]};
+     if(round===2) return {text:'',calls:[recovery]};
+     return {text:'Tarefa criada para Mateus.',calls:[]};
+   });
+   const execute=vi.fn(async(c:ToolCall)=>c.id==='c1'?failResult:okResult);
+   const result=await runAgent('Crie tarefa para Mateus',[],{complete,execute});
+   expect(result.text).toBe('Tarefa criada para Mateus.');
+   expect(runFailed(result.actions)).toBe(false);
+   expect(result.actions).toHaveLength(2);
+   expect(result.actions[0].result.ok).toBe(false);
+   expect(result.actions[1].result.ok).toBe(true);
+ });
+ it('REL-07: success then failure is reported as failed with the existing wording',async()=>{
+   const second:ToolCall={...call,id:'c2'};
+   const complete=vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'',calls:[second]}).mockResolvedValueOnce({text:'Nao consegui finalizar.',calls:[]});
+   const execute=vi.fn(async(c:ToolCall)=>c.id==='c1'?okResult:failResult);
+   const result=await runAgent('Crie',[],{complete,execute});
+   expect(runFailed(result.actions)).toBe(true);
+   expect(result.text).toContain('A execucao registrou falhas. Consulte os resultados antes de repetir.');
+   expect(result.text).toContain('expects a UUID id');
+ });
+ it('REL-07: failure then nothing is reported as failed',async()=>{
+   const complete=vi.fn().mockResolvedValueOnce({text:'',calls:[call]}).mockResolvedValueOnce({text:'Tentei, mas algo falhou.',calls:[]});
+   const result=await runAgent('Crie',[],{complete,execute:async()=>failResult});
+   expect(runFailed(result.actions)).toBe(true);
+   expect(result.text).toContain('A execucao registrou falhas.');
+ });
+ it('REL-07: a run with no tool calls at all is not failed',async()=>{
+   const execute=vi.fn();
+   const result=await runAgent('Oi',[],{complete:async()=>({text:'Ola! Como posso ajudar?',calls:[]}),execute});
+   expect(execute).not.toHaveBeenCalled();
+   expect(result.text).toBe('Ola! Como posso ajudar?');
+   expect(runFailed(result.actions)).toBe(false);
  });
 });

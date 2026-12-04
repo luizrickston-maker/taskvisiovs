@@ -1,5 +1,9 @@
 import { describe,expect,it,vi } from 'vitest';
 import { createBusinessHandler,telegramChunks,type BusinessHTTPDeps } from './http';
+import type { AgentResult, ToolCall } from './agent';
+const refusal='Field assigned_to on project_tasks expects a UUID id; use list to obtain it before writing.';
+const action=(id:string,ok:boolean,extra:Record<string,unknown>={})=>({call:{id,name:'business',arguments:{operation:'create',resource:'project_tasks',data:{}}} as ToolCall,result:{ok,...(ok?extra:{error:refusal})}});
+const runResult=(text:string,actions:AgentResult['actions'],limited=false):AgentResult=>({text,actions,limited});
 const actor={userId:'manager',workspaceId:'business'};
 const update={update_id:42,message:{chat:{type:'private',id:123},from:{id:123,is_bot:false},text:'Crie projeto Film'}};
 function setup() {
@@ -23,4 +27,34 @@ describe('business-ai channel HTTP',()=>{
  it('UI-01 validates app auth and request id',async()=>{const {deps,req}=setup();expect((await req({action:'chat',input:'oi',request_id:'short'},'','')).status).toBe(400);deps.authenticate=async()=>null;expect((await req({action:'status'},'','')).status).toBe(401);expect(deps.run).not.toHaveBeenCalled();});
  it('UI-02 exposes status, pairing and revoke through app auth',async()=>{const {deps,req}=setup();deps.revoke=vi.fn(async()=>{});expect(await (await req({action:'status'},'','')).json()).toEqual({runs:[]});expect(await (await req({action:'pair'},'','')).json()).toEqual({code:'pair'});await req({action:'revoke'},'','');expect(deps.revoke).toHaveBeenCalledWith(expect.any(Request),actor);});
  it('chunks long replies and preserves Unicode',()=>{const text='a'.repeat(3499)+'😀fim';const chunks=telegramChunks(text);expect(chunks.join('')).toBe(text);expect(chunks.every(c=>Array.from(c).length<=3500)).toBe(true);});
+ it('REL-06: a run with no failures finishes not failed',async()=>{
+   const {deps,req}=setup();const finish=vi.fn(async()=>{});deps.finish=finish;
+   deps.run=vi.fn(async()=>runResult('Projeto Film criado.',[action('c1',true)]));
+   await req();
+   expect(finish).toHaveBeenCalledWith('telegram:42','Projeto Film criado.',false);
+ });
+ it('REL-06: failure then success finishes not failed and keeps the model answer (task case)',async()=>{
+   const {deps,req}=setup();const finish=vi.fn(async()=>{});deps.finish=finish;
+   deps.run=vi.fn(async()=>runResult('Tarefa criada para Mateus.',[action('c1',false),action('c2',true,{record:{id:'t1'}})]));
+   await req();
+   expect(finish).toHaveBeenCalledWith('telegram:42','Tarefa criada para Mateus.',false);
+ });
+ it('REL-07: success then failure finishes as failed',async()=>{
+   const {deps,req}=setup();const finish=vi.fn(async()=>{});deps.finish=finish;
+   deps.run=vi.fn(async()=>runResult('A execucao registrou falhas. Consulte os resultados antes de repetir.\n\n'+refusal,[action('c1',true),action('c2',false)]));
+   await req();
+   expect(finish).toHaveBeenCalledWith('telegram:42',expect.stringContaining('A execucao registrou falhas.'),true);
+ });
+ it('REL-07: failure then nothing finishes as failed',async()=>{
+   const {deps,req}=setup();const finish=vi.fn(async()=>{});deps.finish=finish;
+   deps.run=vi.fn(async()=>runResult('A execucao registrou falhas. Consulte os resultados antes de repetir.\n\n'+refusal,[action('c1',false)]));
+   await req();
+   expect(finish).toHaveBeenCalledWith('telegram:42',expect.stringContaining('A execucao registrou falhas.'),true);
+ });
+ it('REL-07: a run with no tool calls at all finishes not failed',async()=>{
+   const {deps,req}=setup();const finish=vi.fn(async()=>{});deps.finish=finish;
+   deps.run=vi.fn(async()=>runResult('Ola! Como posso ajudar?',[]));
+   await req();
+   expect(finish).toHaveBeenCalledWith('telegram:42','Ola! Como posso ajudar?',false);
+ });
 });
