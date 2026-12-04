@@ -18,9 +18,16 @@ import {
   buildCollaboratorCancellationMessage,
   buildManagerCancellationMessage,
 } from './collaborator-agenda.ts';
+import {
+  SEND_TIMEOUT_MS,
+  sendText,
+  type FetchInitLike,
+  type FetchResponseLike,
+} from './whatsapp/send.ts';
 
-/** NOTIF-06: 10 segundos e o envio é abortado. */
-export const SEND_TIMEOUT_MS = 10_000;
+// NOTIF-06: o transporte mora em `_shared/whatsapp/send.ts` (compartilhado com
+// o disparo); o valor continua saindo daqui para os chamadores de sempre.
+export { SEND_TIMEOUT_MS };
 
 export type NotifyStatus = 'sent' | 'failed' | 'timeout' | 'no_whatsapp';
 
@@ -66,19 +73,7 @@ export type NotifyStore = {
   setNotifyStatus(appointmentId: string, status: NotifyStatus): Promise<void>;
 };
 
-export type FetchResponseLike = {
-  ok: boolean;
-  status: number;
-  statusText: string;
-  text(): Promise<string>;
-};
-
-export type FetchInitLike = {
-  method: string;
-  headers: Record<string, string>;
-  body: string;
-  signal: AbortSignal;
-};
+export type { FetchResponseLike, FetchInitLike };
 
 export type NotifyDeps = {
   /** Somente daqui saem URL e token de provedor (NOTIF-05). */
@@ -102,43 +97,6 @@ function deliverResult(
   return { status, providerResponse };
 }
 
-async function sendToNumber(
-  whatsapp: string,
-  message: string,
-  deps: NotifyDeps
-): Promise<{ status: NotifyStatus; providerResponse: string | null }> {
-  const url = deps.env('AGZAP_URL');
-  const token = deps.env('AGZAP_TOKEN');
-  if (!url || !token) {
-    return deliverResult('failed', 'AGZAP_URL/AGZAP_TOKEN não configurados');
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? SEND_TIMEOUT_MS);
-  try {
-    const response = await deps.fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, number: whatsapp, type: 'text', message }),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      const detail = (await response.text().catch(() => '')).slice(0, 300);
-      return deliverResult(
-        'failed',
-        `agzap_${response.status}: ${detail || response.statusText}`.slice(0, 300)
-      );
-    }
-    return deliverResult('sent', null);
-  } catch (error) {
-    const timedOut = error instanceof Error && error.name === 'AbortError';
-    if (timedOut) return deliverResult('timeout', null);
-    return deliverResult('failed', error instanceof Error ? error.message : String(error));
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
  * Um envio por número. `sent` só quando todos receberam - um destinatário
  * perdido é `failed`, para o registro da tentativa não esconder o buraco
@@ -155,7 +113,7 @@ async function deliverToNumbers(
 
   const outcomes: Array<{ status: NotifyStatus; providerResponse: string | null }> = [];
   for (const number of numbers) {
-    outcomes.push(await sendToNumber(number, message, deps));
+    outcomes.push(await sendText(number, message, deps));
   }
 
   // Um destinatário: o veredito é o dele, sem tradução (um timeout é timeout).

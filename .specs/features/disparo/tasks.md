@@ -110,10 +110,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] `normalizeNumber` e `sendText` exportadas com os mesmos contratos de hoje
-- [ ] `notify-appointment` importa o adaptador e sua suíte existente continua verde
-- [ ] Testes novos cobrem sucesso, HTTP não-2xx, timeout e URL/token ausentes
-- [ ] Gate `npm run test` passa
+- [x] `normalizeNumber` e `sendText` exportadas com os mesmos contratos de hoje
+- [x] `notify-appointment` importa o adaptador e sua suíte existente continua verde
+- [x] Testes novos cobrem sucesso, HTTP não-2xx, timeout e URL/token ausentes
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick

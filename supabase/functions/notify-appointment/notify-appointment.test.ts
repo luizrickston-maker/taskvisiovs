@@ -20,6 +20,9 @@ const sourceOf = (relative: string): string =>
   readFileSync(path.resolve(process.cwd(), relative), 'utf8');
 
 const coreSource = sourceOf('supabase/functions/_shared/notify-appointment.ts');
+// O transporte saiu de notify-appointment.ts para o módulo compartilhado com o
+// disparo; a leitura de credencial mora lá agora.
+const transportSource = sourceOf('supabase/functions/_shared/whatsapp/send.ts');
 const indexSource = sourceOf('supabase/functions/notify-appointment/index.ts');
 
 const baseAppointment: AppointmentRow = {
@@ -624,8 +627,9 @@ describe('cancellation notifications (ACK-02..ACK-05)', () => {
     // point only injects `Deno.env.get`, the shared module asks for AGZAP_URL —
     // and no recipient phone number lives anywhere in the module.
     expect(indexSource).toContain('env: (name) => Deno.env.get(name)');
-    expect(coreSource).toContain("deps.env('AGZAP_URL')");
+    expect(transportSource).toContain("deps.env('AGZAP_URL')");
     expect(coreSource).not.toMatch(/55\d{10}/);
+    expect(transportSource).not.toMatch(/55\d{10}/);
     expect(indexSource).not.toMatch(/55\d{10}/);
   });
 });
