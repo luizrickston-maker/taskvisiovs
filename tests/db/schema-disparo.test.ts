@@ -291,12 +291,41 @@ describe('blast CHECK constraints and uniqueness', () => {
     );
   });
 
-  it('rejects a phone that is not a plain digit string (BLAST-02)', async () => {
+  it('keeps an unusable line as `invalid` history but never queues it (BLAST-02)', async () => {
     await asSuperuser();
     const campaignId = await insertCampaign();
+    // A linha inválida é gravada com o texto original, com o motivo.
+    await client.query(
+      `INSERT INTO public.blast_recipients
+         (campaign_id, workspace_id, phone, status, error, finished_at)
+       VALUES ($1, $2, 'não-número', 'invalid', 'não é um número de telefone', now())`,
+      [campaignId, WORKSPACE]
+    );
+    // Mas texto nenhum entra como pendente: a fila só aceita número discável.
     await expectFailure(
-      `INSERT INTO public.blast_recipients (campaign_id, workspace_id, phone)
-       VALUES ($1, $2, 'não-número')`,
+      `INSERT INTO public.blast_recipients (campaign_id, workspace_id, phone, status)
+       VALUES ($1, $2, 'outra linha inválida', 'pending')`,
+      [campaignId, WORKSPACE],
+      { code: '23514', constraint: 'blast_recipients_dialable_check' }
+    );
+  });
+
+  it('rejects an empty or overlong phone', async () => {
+    await asSuperuser();
+    const campaignId = await insertCampaign();
+    // status invalid isola o CHECK de formato: o de discável só cobre
+    // pending/sent.
+    await expectFailure(
+      `INSERT INTO public.blast_recipients
+         (campaign_id, workspace_id, phone, status, finished_at)
+       VALUES ($1, $2, '   ', 'invalid', now())`,
+      [campaignId, WORKSPACE],
+      { code: '23514', constraint: 'blast_recipients_phone_check' }
+    );
+    await expectFailure(
+      `INSERT INTO public.blast_recipients
+         (campaign_id, workspace_id, phone, status, finished_at)
+       VALUES ($1, $2, repeat('9', 41), 'invalid', now())`,
       [campaignId, WORKSPACE],
       { code: '23514', constraint: 'blast_recipients_phone_check' }
     );

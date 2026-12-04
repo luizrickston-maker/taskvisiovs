@@ -58,9 +58,11 @@ CREATE TABLE IF NOT EXISTS public.blast_recipients (
                 REFERENCES public.blast_campaigns(id) ON DELETE CASCADE,
   workspace_id  uuid NOT NULL
                 REFERENCES public.workspaces(id) ON DELETE CASCADE,
-  -- Normalizado pelo transportador: dígitos, com 55 na frente.
+  -- O que o usuário digitou. Número válido fica normalizado (55 + DDD);
+  -- linha inválida fica com o texto original, para a fila registrar o motivo.
   phone         text NOT NULL
-                CONSTRAINT blast_recipients_phone_check CHECK (phone ~ '^[0-9]{10,15}$'),
+                CONSTRAINT blast_recipients_phone_check
+                CHECK (length(btrim(phone)) > 0 AND length(phone) <= 40),
   name          text,
   status        text NOT NULL DEFAULT 'pending'
                 CONSTRAINT blast_recipients_status_check
@@ -78,6 +80,9 @@ CREATE TABLE IF NOT EXISTS public.blast_recipients (
   -- Sucesso sem horário seria métrica impossível de datar.
   CONSTRAINT blast_recipients_sent_at_check
     CHECK (status <> 'sent' OR sent_at IS NOT NULL),
+  -- Pendente e enviado só com número discável: o resto é histórico de recusa.
+  CONSTRAINT blast_recipients_dialable_check
+    CHECK (status NOT IN ('pending', 'sent') OR phone ~ '^[1-9][0-9]{9,14}$'),
   CONSTRAINT blast_recipients_finished_check
     CHECK (status IN ('pending') OR finished_at IS NOT NULL)
 );

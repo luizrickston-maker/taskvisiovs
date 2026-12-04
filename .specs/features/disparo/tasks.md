@@ -135,8 +135,8 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Casos de spec cobertos: número inválido, duplicado, vazio, janela invertida, limite 0, intervalo fora da faixa
-- [ ] Gate `npm run test` passa
+- [x] Casos de spec cobertos: número inválido, duplicado, vazio, janela invertida, limite 0, intervalo fora da faixa
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
