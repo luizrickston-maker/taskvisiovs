@@ -12,6 +12,9 @@ const team = '30000000-0000-4000-8000-00000000be01';
 // The shared contract fixed in tasks.md: both lots depend on this exact text.
 const REFUSED_NAME = 'Field assigned_to on project_tasks expects a UUID id; use list to obtain it before writing.';
 const REFUSED_ID = 'Field id on project_tasks expects a UUID id; use list to obtain it before writing.';
+const REFUSED_SETTLE_ID = 'Field id on client_charges expects a UUID id; use list to obtain it before writing.';
+const REFUSED_PROCESS_ID = 'Field process_id on business_processes expects a UUID id; use list to obtain it before writing.';
+const REFUSED_ASSIGNEE = 'Field assigned_to_user_id on corporate_team expects a UUID id; use list to obtain it before writing.';
 
 let db: Client;
 let run: string;
@@ -237,16 +240,32 @@ describe('business AI write reliability', () => {
     expect(ours.records.some((record: { title: string }) => record.title === 'Primeira tentativa')).toBe(false);
   });
 
-  it('REL-01: a workflow cast is refused with the same actionable message', async () => {
+  it('REL-01: a workflow cast names the column and the resource', async () => {
     const settle = await command('rel01-workflow-settle', {
       operation: 'workflow', workflow: 'settle_charge', data: { id: 'Marketing', amount: 10 }
     });
-    expectActionable(settle, 'Field value on settle_charge expects a UUID id; use list to obtain it before writing.');
+    expectActionable(settle, REFUSED_SETTLE_ID);
 
     const delegate = await command('rel01-workflow-delegate', {
       operation: 'workflow', workflow: 'delegate_process', data: { process_id: 'Mateus', assigned_to_user_id: mateus }
     });
-    expectActionable(delegate, 'Field value on delegate_process expects a UUID id; use list to obtain it before writing.');
+    expectActionable(delegate, REFUSED_PROCESS_ID);
+
+    const assignee = await command('rel01-workflow-assignee', {
+      operation: 'workflow', workflow: 'delegate_process',
+      data: { process_id: '00000000-0000-4000-8000-000000000001', assigned_to_user_id: 'Mateus' }
+    });
+    expectActionable(assignee, REFUSED_ASSIGNEE);
+  });
+
+  it('REL-01: a non-uuid column keeps its own type message instead of a UUID hint', async () => {
+    const numeric = await command('rel01-numeric-column', {
+      operation: 'create', resource: 'pj_caixa_transacoes',
+      data: { tipo: 'entrada', descricao: 'x', valor: 'abc' }
+    });
+    expect(numeric.ok).toBe(false);
+    expect(numeric.code).toBe('22P02');
+    expect(numeric.error).not.toContain('UUID');
   });
 
   it('REL-01: an integration cast never escapes as a driver error', async () => {

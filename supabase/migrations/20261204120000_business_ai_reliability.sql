@@ -20,6 +20,7 @@ DECLARE
  v_set text;
  v_key text;
  v_filterable text;
+ v_msg_resource text;
  v_result jsonb;
  v_record jsonb;
  v_target jsonb;
@@ -51,6 +52,23 @@ BEGIN
    IF v_op = 'catalog' THEN
      v_result := jsonb_build_object('ok',true,'resources',public.business_ai_catalog());
    ELSIF v_op = 'workflow' THEN
+     -- REL-01: name the column and the resource before the workflow casts it.
+     -- Refuse only where both are known. Anything else keeps PostgreSQL's own
+     -- message for its real type, so an integer or numeric value is never
+     -- mislabelled as a missing UUID.
+     FOR v_key IN SELECT jsonb_object_keys(COALESCE(v_data,'{}'::jsonb)) LOOP
+       IF v_data->>v_key IS NULL
+          OR v_data->>v_key ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN CONTINUE; END IF;
+       v_msg_resource := CASE
+         WHEN p_command->>'workflow'='settle_charge' AND v_key='id' THEN 'client_charges'
+         WHEN v_key='process_id' THEN 'business_processes'
+         WHEN v_key='project_id' THEN 'projects'
+         WHEN v_key='assigned_to_user_id' THEN 'corporate_team'
+       END;
+       IF v_msg_resource IS NOT NULL THEN
+         RAISE EXCEPTION 'Field % on % expects a UUID id; use list to obtain it before writing.',v_key,v_msg_resource;
+       END IF;
+     END LOOP;
      v_result := public.business_ai_workflow(p_run_id,p_command->>'workflow',v_data);
    ELSIF v_op = 'caixa_summary' THEN
      v_result := public.business_ai_caixa_summary(v_run,v_data);
@@ -203,16 +221,7 @@ BEGIN
        ELSE RAISE EXCEPTION 'Unknown operation'; END IF;
      END IF;
    END IF;
- EXCEPTION WHEN invalid_text_representation THEN
-   -- REL-01: a workflow or integration casts its own identifiers outside this
-   -- function's guard. Translate PostgreSQL's locale-dependent cast error into
-   -- the same actionable refusal the resource path already produces, so the
-   -- manager never sees `sintaxe de entrada é inválida para tipo uuid`.
-   v_result:=jsonb_build_object('ok',false,'error',
-     format('Field value on %s expects a UUID id; use list to obtain it before writing.',
-            COALESCE(p_command->>'workflow',p_command->>'function_name',v_resource,v_op)),
-     'code','P0001');
- WHEN OTHERS THEN
+ EXCEPTION WHEN OTHERS THEN
    v_result:=jsonb_build_object('ok',false,'error',SQLERRM,'code',SQLSTATE);
  END;
  INSERT INTO public.business_ai_actions(run_id,call_id,command,result) VALUES(p_run_id,p_call_id,p_command,v_result);
