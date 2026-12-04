@@ -183,9 +183,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Sucesso devolve o texto da IA com `fallback: false`
-- [ ] Falha do provedor / sem chave / texto vazio devolvem a base com `fallback: true`
-- [ ] Gate `npm run test` passa
+- [x] Sucesso devolve o texto da IA com `fallback: false`
+- [x] Falha do provedor / sem chave / texto vazio devolvem a base com `fallback: true`
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick

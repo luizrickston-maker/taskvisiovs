@@ -212,7 +212,7 @@ O TaskVisio envia WhatsApp apenas em mensagens pontuais (lembrete de compromisso
 | -------------- | ----- | ----- | ------- |
 | BLAST-01 | P1: Criar e iniciar | Design | Implementing |
 | BLAST-02 | P1: Fila, janela, limite, intervalo | Design | Implementing |
-| BLAST-03 | P1: Alternador de IA | Design | Pending |
+| BLAST-03 | P1: Alternador de IA | Design | Implementing |
 | BLAST-04 | P1: Falhas, sucesso e métricas | Design | Implementing |
 | BLAST-05 | P2: Controlar o disparo | Design | Pending |
 | BLAST-06 | P2: Canal oficial/não oficial | Design | Implementing |
