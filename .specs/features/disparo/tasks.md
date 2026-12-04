@@ -158,10 +158,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Fora da janela → nada planejado; dentro → teto respeitado
-- [ ] Limite diário zerado/atingido → nada planejado; `starts_at` futuro → nada planejado
-- [ ] Status `paused`/`completed`/`cancelled` → nada planejado
-- [ ] Gate `npm run test` passa
+- [x] Fora da janela → nada planejado; dentro → teto respeitado
+- [x] Limite diário zerado/atingido → nada planejado; `starts_at` futuro → nada planejado
+- [x] Status `paused`/`completed`/`cancelled` → nada planejado
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
