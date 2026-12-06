@@ -472,7 +472,9 @@ describe('row-level security on the three blast tables', () => {
   });
 
   it('lets the admin update the campaign status (BLAST-05)', async () => {
-    const campaignId = await insertCampaign({ name: 'Pausar este' });
+    // Nasce `running` para a transição testada (running -> paused) ser uma das
+    // que a máquina de estados permite.
+    const campaignId = await insertCampaign({ name: 'Pausar este', status: 'running' });
     await asUser(ADMIN);
     const updated = await client.query<{ status: string }>(
       `UPDATE public.blast_campaigns SET status = 'paused' WHERE id = $1 RETURNING status`,
@@ -661,6 +663,78 @@ describe('blast_claim_recipient', () => {
       `SELECT has_function_privilege('service_role', 'public.blast_claim_recipient(uuid, int)', 'EXECUTE') AS ok`
     );
     expect(service.rows[0].ok).toBe(true);
+  });
+});
+
+describe('blast_campaign status machine (AD-002, BLAST-05)', () => {
+  async function transition(from: string, to: string): Promise<void> {
+    await asSuperuser();
+    const campaignId = await insertCampaign({ status: from, name: `de ${from} para ${to}` });
+    await client.query(`UPDATE public.blast_campaigns SET status = $1 WHERE id = $2`, [
+      to,
+      campaignId,
+    ]);
+    const after = await client.query<{ status: string }>(
+      `SELECT status FROM public.blast_campaigns WHERE id = $1`,
+      [campaignId]
+    );
+    expect(after.rows[0].status).toBe(to);
+  }
+
+  it('allows every transition the module performs', async () => {
+    await transition('draft', 'running');
+    await transition('running', 'paused');
+    await transition('paused', 'running');
+    await transition('running', 'completed');
+    await transition('completed', 'running');
+    await transition('running', 'cancelled');
+    await transition('draft', 'cancelled');
+    await transition('paused', 'cancelled');
+  });
+
+  it('refuses to resume a cancelled blast', async () => {
+    await asSuperuser();
+    const campaignId = await insertCampaign({ status: 'cancelled', name: 'cancelado' });
+
+    await expectFailure(
+      `UPDATE public.blast_campaigns SET status = 'running' WHERE id = $1`,
+      [campaignId],
+      { code: '23514', messageIncludes: 'transicao invalida: cancelled -> running' }
+    );
+  });
+
+  it('refuses to pause a draft or restart a completed one without a retry', async () => {
+    await asSuperuser();
+    const draft = await insertCampaign({ status: 'draft', name: 'rascunho' });
+    await expectFailure(
+      `UPDATE public.blast_campaigns SET status = 'paused' WHERE id = $1`,
+      [draft],
+      { code: '23514', messageIncludes: 'transicao invalida: draft -> paused' }
+    );
+
+    const done = await insertCampaign({ status: 'completed', name: 'concluido' });
+    await expectFailure(
+      `UPDATE public.blast_campaigns SET status = 'paused' WHERE id = $1`,
+      [done],
+      { code: '23514', messageIncludes: 'transicao invalida: completed -> paused' }
+    );
+  });
+
+  it('leaves the row untouched when the update is refused', async () => {
+    await asSuperuser();
+    const campaignId = await insertCampaign({ status: 'cancelled', name: 'intacto' });
+
+    await expectFailure(
+      `UPDATE public.blast_campaigns SET status = 'running', name = 'mexido' WHERE id = $1`,
+      [campaignId],
+      { code: '23514' }
+    );
+
+    const row = await client.query<{ status: string; name: string }>(
+      `SELECT status, name FROM public.blast_campaigns WHERE id = $1`,
+      [campaignId]
+    );
+    expect(row.rows[0]).toEqual({ status: 'cancelled', name: 'intacto' });
   });
 });
 

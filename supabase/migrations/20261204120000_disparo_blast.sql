@@ -207,7 +207,43 @@ REVOKE ALL ON FUNCTION public.blast_claim_recipient(uuid, int) FROM PUBLIC, anon
 GRANT EXECUTE ON FUNCTION public.blast_claim_recipient(uuid, int) TO service_role;
 
 -- ---------------------------------------------------
--- 7) pg_cron -> Edge Function, mesmo desenho de
+-- 7) Máquina de estados do status da campanha (AD-002).
+--
+-- O cliente confere a transição para dar resposta imediata; aqui é que ela é
+-- proibida de verdade. Espelha `podeTransicionar` em src/lib/disparo.ts.
+-- ---------------------------------------------------
+CREATE OR REPLACE FUNCTION public.blast_campaign_status_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    RETURN NEW;
+  END IF;
+  IF OLD.status = 'draft' AND NEW.status IN ('running', 'cancelled') THEN
+    RETURN NEW;
+  END IF;
+  IF OLD.status = 'running' AND NEW.status IN ('paused', 'completed', 'cancelled') THEN
+    RETURN NEW;
+  END IF;
+  IF OLD.status = 'paused' AND NEW.status IN ('running', 'cancelled') THEN
+    RETURN NEW;
+  END IF;
+  -- Reenviar falhas devolve um disparo concluído à fila.
+  IF OLD.status = 'completed' AND NEW.status = 'running' THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'transicao invalida: % -> %', OLD.status, NEW.status
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+CREATE TRIGGER blast_campaign_status_guard
+  BEFORE UPDATE OF status ON public.blast_campaigns
+  FOR EACH ROW EXECUTE FUNCTION public.blast_campaign_status_guard();
+
+-- ---------------------------------------------------
+-- 8) pg_cron -> Edge Function, mesmo desenho de
 --    20260626180000_agenda_reminders.sql.
 -- ---------------------------------------------------
 CREATE EXTENSION IF NOT EXISTS pg_cron;
