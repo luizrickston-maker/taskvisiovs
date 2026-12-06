@@ -60,6 +60,10 @@ describe('DisparoList', () => {
     expect(screen.getByText(/limite diário 100/)).toBeInTheDocument();
     expect(screen.getByTestId('progresso-camp-1')).toHaveTextContent('7/12 enviados');
     expect(screen.getByTestId('hoje-camp-1')).toHaveTextContent('5/100');
+    // A fila inteira é legível na lista, não só o total (BLAST-04).
+    expect(screen.getByTestId('pendentes-camp-1')).toHaveTextContent('3');
+    expect(screen.getByTestId('falhas-camp-1')).toHaveTextContent('1');
+    expect(screen.getByTestId('invalidos-camp-1')).toHaveTextContent('1');
   });
 
   it('labels every status the campaign can carry', () => {

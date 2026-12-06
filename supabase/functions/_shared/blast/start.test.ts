@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { runStart, type NewCampaign, type StartPayload, type StartStore } from './start.ts';
+
+// O status de nascimento mora no fio Deno (a porta de dados); o módulo puro só
+// decide que ele vira `running` depois.
+const indexSource = readFileSync(
+  path.resolve(process.cwd(), 'supabase/functions/blast-start/index.ts'),
+  'utf8'
+);
 
 const USER = 'user-1';
 const WORKSPACE = 'ws-1';
@@ -83,6 +92,10 @@ describe('runStart creating', () => {
     campaign,
     numbers: '11999998888\nsem número\n11999998888',
   };
+
+  it('creates the campaign as a draft before it is started (BLAST-01)', () => {
+    expect(indexSource).toContain('status: "draft"');
+  });
 
   it('creates the campaign, queues the numbers and starts it (BLAST-01)', async () => {
     const state = makeState();

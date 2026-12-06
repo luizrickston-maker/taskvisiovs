@@ -11,16 +11,23 @@ import {
   type BlastRecipient,
   type BlastRecipientStatus,
 } from '@/lib/disparo';
-import type { DisparoAcao, DisparoComProgresso } from '@/hooks/useDisparos';
+import type { BlastAttemptView, DisparoAcao, DisparoComProgresso } from '@/hooks/useDisparos';
 
 interface DisparoDetailProps {
   campaign: DisparoComProgresso;
   recipients: BlastRecipient[];
+  attempts: BlastAttemptView[];
   isLoading: boolean;
   actionPending: boolean;
   onAction: (action: DisparoAcao) => void;
   onBack: () => void;
 }
+
+const ATTEMPT_LABEL: Record<BlastAttemptView['status'], string> = {
+  sent: 'enviada',
+  failed: 'falhou',
+  timeout: 'timeout',
+};
 
 const FILTROS: Array<{ id: BlastRecipientStatus | 'todos'; label: string }> = [
   { id: 'todos', label: 'Todos' },
@@ -33,6 +40,7 @@ const FILTROS: Array<{ id: BlastRecipientStatus | 'todos'; label: string }> = [
 export function DisparoDetail({
   campaign,
   recipients,
+  attempts,
   isLoading,
   actionPending,
   onAction,
@@ -42,6 +50,16 @@ export function DisparoDetail({
   const meta = CAMPAIGN_STATUS_META[campaign.status];
   const falhas = campaign.progress.failed;
   const podeAcao = campaign.status === 'running' || campaign.status === 'paused' || campaign.status === 'draft';
+
+  const attemptsByRecipient = attempts.reduce<Record<string, BlastAttemptView[]>>(
+    (byRecipient, attempt) => {
+      const list = byRecipient[attempt.recipient_id] ?? [];
+      list.push(attempt);
+      byRecipient[attempt.recipient_id] = list;
+      return byRecipient;
+    },
+    {}
+  );
 
   const visiveis = filtro === 'todos' ? recipients : recipients.filter((row) => row.status === filtro);
 
@@ -151,10 +169,23 @@ export function DisparoDetail({
                       <p className="text-sm tabular-nums">{row.phone}</p>
                       {row.error && <p className="text-xs text-red-500">{row.error}</p>}
                       {row.message_final && (
-                        <p className="max-w-xl truncate text-xs text-muted-foreground">
+                        <p
+                          className="max-w-xl truncate text-xs text-muted-foreground"
+                          data-testid={`mensagem-${row.id}`}
+                        >
                           {row.message_final}
                         </p>
                       )}
+                      {(attemptsByRecipient[row.id] ?? []).map((attempt) => (
+                        <p
+                          key={attempt.id}
+                          className="text-xs text-muted-foreground"
+                          data-testid={`tentativa-${attempt.id}`}
+                        >
+                          {formatarDataHora(attempt.created_at)} · {ATTEMPT_LABEL[attempt.status]}
+                          {attempt.detail ? ` — ${attempt.detail}` : ''}
+                        </p>
+                      ))}
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       {row.ai_fallback && (

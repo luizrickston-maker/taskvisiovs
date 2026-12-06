@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useWorkspaceAdmin } from '@/hooks/useWorkspaceAdmin';
 import {
   useDisparoAcao,
+  useDisparoAttempts,
   useDisparoRecipients,
   useDisparoStats,
   useDisparos,
@@ -43,6 +44,7 @@ export default function DisparoPage() {
 
   const [selecionado, setSelecionado] = useState<DisparoComProgresso | null>(null);
   const recipientsQuery = useDisparoRecipients(selecionado?.id);
+  const attemptsQuery = useDisparoAttempts(selecionado?.id);
 
   const start = useStartDisparo();
   const preview = usePreviewAi();
@@ -104,6 +106,7 @@ export default function DisparoPage() {
             <DisparoDetail
               campaign={selecionadoAtual}
               recipients={recipientsQuery.data ?? []}
+              attempts={attemptsQuery.data ?? []}
               isLoading={recipientsQuery.isLoading}
               actionPending={acao.isPending}
               onAction={(action) => acao.mutate({ campaign: selecionadoAtual, action })}

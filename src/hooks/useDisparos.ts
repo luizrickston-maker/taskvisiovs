@@ -89,6 +89,32 @@ export function useDisparoRecipients(campaignId?: string, status?: BlastRecipien
   });
 }
 
+export interface BlastAttemptView {
+  id: string;
+  recipient_id: string;
+  status: 'sent' | 'failed' | 'timeout';
+  detail: string | null;
+  created_at: string;
+}
+
+/** Tentativas de envio do disparo, para o detalhe mostrar o histórico (BLAST-08). */
+export function useDisparoAttempts(campaignId?: string) {
+  return useQuery({
+    queryKey: [...disparoKeys.recipients(campaignId), 'attempts'],
+    enabled: !!campaignId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('blast_send_attempts')
+        .select('id, recipient_id, status, detail, created_at')
+        .eq('campaign_id', campaignId as string)
+        .order('created_at', { ascending: true })
+        .limit(500);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as BlastAttemptView[];
+    },
+  });
+}
+
 export function useDisparoStats(workspaceId?: string) {
   return useQuery({
     queryKey: disparoKeys.stats(workspaceId),
@@ -197,6 +223,13 @@ const ALVO: Record<Exclude<DisparoAcao, 'retry'>, BlastCampaignStatus> = {
 /**
  * Pausar, retomar, cancelar ou reenviar falhas. A transição é conferida aqui
  * para dar resposta imediata; o banco tem o mesmo estado sob trigger (AD-002).
+ *
+ * SPEC_DEVIATION: a spec pede "400" para transição inválida. Não há Edge
+ * Function neste caminho — a atualização vai direto ao PostgREST, que responde
+ * 400 para a `check_violation` (23514) levantada pelo trigger quando o guard
+ * do cliente é contornado; enquanto isso, a recusa aqui devolve a mesma mensagem
+ * sem a ida ao servidor. Reason: manter a regra uma vez só no banco (AD-002) e
+ * ainda dar resposta imediata na tela.
  */
 export async function aplicarAcao(
   campaign: BlastCampaign,

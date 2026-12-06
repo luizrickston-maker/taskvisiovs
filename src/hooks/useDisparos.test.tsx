@@ -205,6 +205,19 @@ describe('aplicarAcao', () => {
     });
   });
 
+  it('resumes a paused campaign back to running (BLAST-05)', async () => {
+    await expect(aplicarAcao({ ...campaign, status: 'paused' }, 'resume')).resolves.toBe('resume');
+
+    expect(mocks.state.updates[0]).toMatchObject({
+      table: 'blast_campaigns',
+      patch: { status: 'running' },
+      filters: [
+        ['id', 'camp-1'],
+        ['status', 'paused'],
+      ],
+    });
+  });
+
   it('marks the remaining queue as skipped when cancelling (BLAST-05)', async () => {
     await aplicarAcao(campaign, 'cancel');
 
@@ -235,7 +248,13 @@ describe('aplicarAcao', () => {
 
     expect(mocks.state.updates[0]).toMatchObject({
       table: 'blast_recipients',
-      patch: { status: 'pending', error: null, finished_at: null, sent_at: null },
+      patch: {
+        status: 'pending',
+        error: null,
+        finished_at: null,
+        sent_at: null,
+        available_at: expect.any(String),
+      },
       filters: [
         ['campaign_id', 'camp-1'],
         ['status', 'failed'],

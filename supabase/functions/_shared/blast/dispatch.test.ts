@@ -226,6 +226,26 @@ describe('runDispatch sending', () => {
     expect(made.state.attempts[0]).toMatchObject({ status: 'failed', detail: 'agzap_500: boom' });
   });
 
+  it('records a timeout as a failed recipient with a timeout attempt (BLAST-02)', async () => {
+    const made = makeDeps({
+      fetchImpl: async () => {
+        const abort = new Error('aborted');
+        abort.name = 'AbortError';
+        throw abort;
+      },
+    });
+
+    const result = await runDispatch(made.deps);
+
+    expect(result.body).toMatchObject({ sent: 0, failed: 1 });
+    expect(made.state.recorded[0].patch).toMatchObject({
+      status: 'failed',
+      error: 'timeout',
+      sentAt: null,
+    });
+    expect(made.state.attempts[0]).toMatchObject({ status: 'timeout', detail: null });
+  });
+
   it('spaces two sends of the same campaign by the interval (BLAST-02)', async () => {
     const state = makeState({
       pending: [

@@ -57,6 +57,7 @@ function renderDetail(overrides: Partial<Parameters<typeof DisparoDetail>[0]> = 
     <DisparoDetail
       campaign={campaign}
       recipients={fila}
+      attempts={[]}
       isLoading={false}
       actionPending={false}
       onAction={onAction}
@@ -123,6 +124,45 @@ describe('DisparoDetail — fila', () => {
     expect(screen.getByText('5511999991')).toBeInTheDocument();
     expect(screen.getByText('agzap_500: boom')).toBeInTheDocument();
     expect(screen.getByText('não é um número de telefone')).toBeInTheDocument();
+  });
+
+  it('shows the message that went out and when it was sent (BLAST-08)', () => {
+    renderDetail();
+
+    expect(screen.getByTestId('mensagem-1')).toHaveTextContent('Olá! Temos condição especial.');
+    // sent_at 12:05Z = 09:05 em Brasília.
+    expect(screen.getByText(/09:05/)).toBeInTheDocument();
+  });
+
+  it('lists each attempt with its status and detail (BLAST-08)', () => {
+    renderDetail({
+      attempts: [
+        {
+          id: 'att-1',
+          recipient_id: '2',
+          status: 'failed',
+          detail: 'agzap_500: boom',
+          created_at: '2026-12-04T12:05:00Z',
+        },
+        {
+          id: 'att-2',
+          recipient_id: '2',
+          status: 'sent',
+          detail: null,
+          created_at: '2026-12-04T12:09:00Z',
+        },
+      ],
+    });
+
+    expect(screen.getByTestId('tentativa-att-1')).toHaveTextContent('falhou — agzap_500: boom');
+    expect(screen.getByTestId('tentativa-att-2')).toHaveTextContent('enviada');
+    expect(screen.getByTestId('tentativa-att-1')).toHaveTextContent('09:05');
+  });
+
+  it('renders no attempt line when the recipient has never been tried', () => {
+    renderDetail({ attempts: [] });
+
+    expect(screen.queryByTestId(/^tentativa-/)).not.toBeInTheDocument();
   });
 
   it('filters the queue by status', () => {

@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   },
   stats: { data: [] as BlastDailyStat[], isLoading: false },
   recipients: { data: [] as unknown[], isLoading: false },
+  attempts: { data: [] as unknown[], isLoading: false },
   start: { mutate: vi.fn(), isPending: false },
   preview: { mutate: vi.fn(), isPending: false, data: null as unknown },
   acao: { mutate: vi.fn(), isPending: false },
@@ -27,6 +28,7 @@ vi.mock('@/hooks/useDisparos', () => ({
   useDisparos: () => mocks.disparos,
   useDisparoStats: () => mocks.stats,
   useDisparoRecipients: () => mocks.recipients,
+  useDisparoAttempts: () => mocks.attempts,
   useStartDisparo: () => mocks.start,
   usePreviewAi: () => mocks.preview,
   useDisparoAcao: () => mocks.acao,
@@ -63,6 +65,7 @@ beforeEach(() => {
   mocks.disparos = { data: [], isLoading: false };
   mocks.stats = { data: [], isLoading: false };
   mocks.recipients = { data: [], isLoading: false };
+  mocks.attempts = { data: [], isLoading: false };
   mocks.start.mutate.mockReset();
   mocks.preview.mutate.mockReset();
   mocks.acao.mutate.mockReset();
@@ -147,12 +150,25 @@ describe('DisparoPage', () => {
       ],
       isLoading: false,
     };
+    mocks.attempts = {
+      data: [
+        {
+          id: 'att-1',
+          recipient_id: 'r1',
+          status: 'failed',
+          detail: 'agzap_500: boom',
+          created_at: '2026-12-04T12:05:00Z',
+        },
+      ],
+      isLoading: false,
+    };
 
     render(<DisparoPage />);
     fireEvent.click(screen.getByRole('button', { name: /Abrir/ }));
 
     expect(screen.getByText('5511999998888')).toBeInTheDocument();
     expect(screen.getByText('agzap_500: boom')).toBeInTheDocument();
+    expect(screen.getByTestId('tentativa-att-1')).toHaveTextContent('falhou — agzap_500: boom');
     expect(screen.getByTestId('reenviar-falhas')).toHaveTextContent('Reenviar 1 falha(s)');
 
     fireEvent.click(screen.getByTestId('reenviar-falhas'));

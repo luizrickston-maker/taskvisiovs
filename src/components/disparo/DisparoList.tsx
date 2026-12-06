@@ -80,6 +80,14 @@ export function DisparoList({ disparos, enviadosHoje, isLoading, onSelect }: Dis
                       {enviados}/{total} enviados
                     </span>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    <span data-testid={`pendentes-${campaign.id}`}>{campaign.progress.pending}</span>{' '}
+                    pendente(s) ·{' '}
+                    <span data-testid={`falhas-${campaign.id}`}>{campaign.progress.failed}</span>{' '}
+                    falha(s) ·{' '}
+                    <span data-testid={`invalidos-${campaign.id}`}>{campaign.progress.invalid}</span>{' '}
+                    inválido(s)
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-4">
