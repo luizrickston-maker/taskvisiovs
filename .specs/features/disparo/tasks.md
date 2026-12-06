@@ -258,9 +258,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Devolve `{ message, fallback }` com a chave ativa do workspace
-- [ ] Sem chave ou falha devolve a base com `fallback: true`
-- [ ] Gate `npm run test` passa
+- [x] Devolve `{ message, fallback }` com a chave ativa do workspace
+- [x] Sem chave ou falha devolve a base com `fallback: true`
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
@@ -282,9 +282,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Tipos e formatters cobertos por teste unitário
-- [ ] Hook com `queryKey`, invalidação e tratamento de erro
-- [ ] Gate `npm run test` passa
+- [x] Tipos e formatters cobertos por teste unitário
+- [x] Hook com `queryKey`, invalidação e tratamento de erro
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
@@ -306,10 +306,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Admin vê o item apontando para `/pj/disparo`; não admin não vê
-- [ ] Rota renderiza a página e devolve 403 para não admin
-- [ ] `AppSidebar.test.tsx` e `AppRoutes.test.tsx` cobrem os dois casos
-- [ ] Gate `npm run test` passa
+- [x] Admin vê o item apontando para `/pj/disparo`; não admin não vê
+- [x] Rota renderiza a página e devolve 403 para não admin
+- [x] `AppSidebar.test.tsx` e `AppRoutes.test.tsx` cobrem os dois casos
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
@@ -331,10 +331,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Canais: Agzap selecionável, Cloud API desabilitado "em breve"
-- [ ] Validação inline: janela, limite, intervalo, ao menos um número válido
-- [ ] Contagem de números válidos/inválidos em tempo real
-- [ ] Gate `npm run test` passa
+- [x] Canais: Agzap selecionável, Cloud API desabilitado "em breve"
+- [x] Validação inline: janela, limite, intervalo, ao menos um número válido
+- [x] Contagem de números válidos/inválidos em tempo real
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
@@ -356,10 +356,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Ações de status validam transições e mostram o erro do servidor
-- [ ] Métricas fecham a conta (enviados + falhas + inválidos = total) e respeitam o fuso SP
-- [ ] Página coberta por teste com os quatro estados (lista vazia, em andamento, com falhas, métricas)
-- [ ] Gate `npm run test && npx tsc --noEmit` passa
+- [x] Ações de status validam transições e mostram o erro do servidor
+- [x] Métricas fecham a conta (enviados + falhas + inválidos = total) e respeitam o fuso SP
+- [x] Página coberta por teste com os quatro estados (lista vazia, em andamento, com falhas, métricas)
+- [x] Gate `npm run test && npx tsc --noEmit` passa
 
 **Tests**: unit
 **Gate**: full
