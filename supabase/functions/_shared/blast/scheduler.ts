@@ -54,17 +54,20 @@ export function spTime(now: Date): string {
     timeZone: TZ_SAOPAULO,
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).format(now);
 }
 
 /**
  * Janela `[windowStart, windowEnd)` em Brasília. Começar e terminar no mesmo
  * dia é exigência da v1: `18:00 >= 08:00` é janela invertida, não virada.
+ * O banco devolve `time` como `HH:MM:SS`; a comparação usa só `HH:MM`.
  */
 export function isWithinWindow(now: Date, windowStart: string, windowEnd: string): boolean {
   const time = spTime(now);
-  return time >= windowStart && time < windowEnd;
+  const start = windowStart.slice(0, 5);
+  const end = windowEnd.slice(0, 5);
+  return time >= start && time < end;
 }
 
 /** Data corrente em Brasília no formato `AAAA-MM-DD`. */

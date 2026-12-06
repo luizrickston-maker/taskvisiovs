@@ -57,6 +57,29 @@ describe('isWithinWindow', () => {
   it('holds inside the window', () => {
     expect(isWithinWindow(MORNING, '08:00', '18:00')).toBe(true);
   });
+
+  // O banco devolve `time` como HH:MM:SS; sem aparar, a comparação textual
+  // fecha às 08:00 exatas e abre às 18:00 exatas.
+  it('reads a window that arrives from the database as HH:MM:SS (BLAST-02)', () => {
+    expect(isWithinWindow(AT_OPEN, '08:00:00', '18:00:00')).toBe(true);
+    expect(isWithinWindow(MORNING, '08:00:00', '18:00:00')).toBe(true);
+    expect(isWithinWindow(AT_CLOSE, '08:00:00', '18:00:00')).toBe(false);
+    expect(isWithinWindow(new Date('2026-12-04T10:59:00.000Z'), '08:00:00', '18:00:00')).toBe(
+      false
+    );
+  });
+
+  it('applies the same boundaries when planning a tick (BLAST-02)', () => {
+    const ready = [recipient('a', '2026-12-04T11:00:00.000Z')];
+    const dbWindow: SchedulerCampaign = {
+      ...campaign,
+      windowStart: '08:00:00',
+      windowEnd: '18:00:00',
+    };
+
+    expect(planTick(dbWindow, ready, AT_OPEN, 0).blocked).toBeNull();
+    expect(planTick(dbWindow, ready, AT_CLOSE, 0)).toEqual({ send: [], blocked: 'window' });
+  });
 });
 
 describe('batchSizeFor', () => {
@@ -111,6 +134,18 @@ describe('planTick', () => {
     const plan = planTick(campaign, [recipient('a', '2026-12-04T11:00:00.000Z')], MORNING, 50);
 
     expect(plan).toEqual({ send: [], blocked: 'limit' });
+  });
+
+  it('resets the quota when the day turns in Brasília (spec edge case)', () => {
+    const ready = [recipient('a', '2026-12-04T11:00:00.000Z')];
+    const ultimaHora = new Date('2026-12-04T20:30:00.000Z'); // 17:30 SP, mesmo dia
+    expect(planTick(campaign, ready, ultimaHora, 50).blocked).toBe('limit');
+
+    // 02:30Z do dia 5 ainda é dia 4; às 11:30Z (08:30 SP) o dia virou e a
+    // conta do limite zera.
+    const amanhece = new Date('2026-12-05T11:30:00.000Z');
+    expect(spDay(amanhece)).toBe('2026-12-05');
+    expect(planTick(campaign, ready, amanhece, 0).blocked).toBeNull();
   });
 
   it('stops at the remaining daily quota when the limit is nearly reached', () => {
