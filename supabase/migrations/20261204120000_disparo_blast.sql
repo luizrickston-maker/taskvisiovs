@@ -166,7 +166,48 @@ REVOKE ALL ON public.blast_daily_stats FROM PUBLIC;
 GRANT SELECT ON public.blast_daily_stats TO authenticated;
 
 -- ---------------------------------------------------
--- 6) pg_cron -> Edge Function, mesmo desenho de
+-- 6) Reivindicação atômica de um destinatário.
+--
+-- FOR UPDATE SKIP LOCKED: duas execuções do motor rodando ao mesmo tempo
+-- nunca recebem a mesma linha (BLAST-02). O available_at já é empurrado pelo
+-- intervalo, então um tick que cai no meio do envio não reenvia na hora
+-- seguinte - o destinatário espera o intervalo de novo.
+-- ---------------------------------------------------
+CREATE OR REPLACE FUNCTION public.blast_claim_recipient(
+  p_campaign_id uuid,
+  p_interval_seconds int
+)
+RETURNS TABLE (id uuid, phone text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  RETURN QUERY
+  WITH picked AS (
+    SELECT r.id
+      FROM public.blast_recipients r
+     WHERE r.campaign_id = p_campaign_id
+       AND r.status = 'pending'
+       AND r.available_at <= now()
+     ORDER BY r.available_at, r.id
+     LIMIT 1
+       FOR UPDATE SKIP LOCKED
+  )
+  UPDATE public.blast_recipients r
+     SET available_at = now() + make_interval(secs => greatest(p_interval_seconds, 0))
+    FROM picked
+   WHERE r.id = picked.id
+  RETURNING r.id, r.phone;
+END;
+$$;
+
+-- Só o motor (service_role) chama isto; nenhum papel cliente.
+REVOKE ALL ON FUNCTION public.blast_claim_recipient(uuid, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.blast_claim_recipient(uuid, int) TO service_role;
+
+-- ---------------------------------------------------
+-- 7) pg_cron -> Edge Function, mesmo desenho de
 --    20260626180000_agenda_reminders.sql.
 -- ---------------------------------------------------
 CREATE EXTENSION IF NOT EXISTS pg_cron;

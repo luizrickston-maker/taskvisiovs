@@ -549,6 +549,121 @@ describe('blast_daily_stats view', () => {
   });
 });
 
+describe('blast_claim_recipient', () => {
+  async function queue(...phones: string[]): Promise<string> {
+    await asSuperuser();
+    const campaignId = await insertCampaign({ name: 'Fila do motor' });
+    for (const phone of phones) {
+      await insertRecipient(campaignId, { phone });
+    }
+    return campaignId;
+  }
+
+  it('hands out the oldest ready row once and pushes it past the interval', async () => {
+    await asSuperuser();
+    const campaignId = await queue('5511000001111', '5511000002222');
+
+    const first = await client.query<{ id: string; phone: string }>(
+      `SELECT id, phone FROM public.blast_claim_recipient($1, 30)`,
+      [campaignId]
+    );
+    expect(first.rows).toHaveLength(1);
+    expect(first.rows[0].phone).toBe('5511000001111');
+
+    const bumped = await client.query<{ available_at: Date }>(
+      `SELECT available_at FROM public.blast_recipients WHERE id = $1`,
+      [first.rows[0].id]
+    );
+    // Empurrado pelo intervalo: o tick seguinte não pega a mesma linha na hora.
+    const ahead = bumped.rows[0].available_at.getTime() - Date.now();
+    expect(ahead).toBeGreaterThan(25_000);
+    expect(ahead).toBeLessThan(31_000);
+
+    const second = await client.query<{ phone: string }>(
+      `SELECT phone FROM public.blast_claim_recipient($1, 30)`,
+      [campaignId]
+    );
+    expect(second.rows.map((row) => row.phone)).toEqual(['5511000002222']);
+  });
+
+  it('returns nothing when the queue has no ready row', async () => {
+    await asSuperuser();
+    const campaignId = await queue();
+    await client.query(
+      `INSERT INTO public.blast_recipients
+         (campaign_id, workspace_id, phone, status, available_at)
+       VALUES ($1, $2, '5511000003333', 'pending', now() + interval '1 hour')`,
+      [campaignId, WORKSPACE]
+    );
+
+    const claimed = await client.query(
+      `SELECT id FROM public.blast_claim_recipient($1, 30)`,
+      [campaignId]
+    );
+    expect(claimed.rowCount).toBe(0);
+  });
+
+  it('never hands out a row that is not pending', async () => {
+    await asSuperuser();
+    const campaignId = await insertCampaign({ name: 'Só pendente' });
+    await insertRecipient(campaignId, {
+      phone: '5511000004444',
+      status: 'sent',
+      sent_at: new Date().toISOString(),
+      finished_at: new Date().toISOString(),
+    });
+
+    const claimed = await client.query(
+      `SELECT id FROM public.blast_claim_recipient($1, 30)`,
+      [campaignId]
+    );
+    expect(claimed.rowCount).toBe(0);
+  });
+
+  it('skips a row another transaction is holding (BLAST-02)', async () => {
+    await asSuperuser();
+    const campaignId = await queue('5511000005555', '5511000006666');
+
+    const other = new Client({ connectionString: scratchUrl() });
+    await other.connect();
+    try {
+      await other.query('BEGIN');
+      const held = await other.query<{ id: string }>(
+        `SELECT id FROM public.blast_claim_recipient($1, 30)`,
+        [campaignId]
+      );
+      expect(held.rowCount).toBe(1);
+
+      // Segunda conexão, mesma fila: a linha travada é pulada, não esperada.
+      const second = await client.query<{ phone: string }>(
+        `SELECT phone FROM public.blast_claim_recipient($1, 30)`,
+        [campaignId]
+      );
+      expect(second.rows.map((row) => row.phone)).toEqual(['5511000006666']);
+
+      await other.query('ROLLBACK');
+    } finally {
+      await other.end();
+    }
+  });
+
+  it('is executable by service_role only', async () => {
+    await asSuperuser();
+    const grants = await client.query<{ authenticated: boolean; via_public: boolean }>(
+      `SELECT has_function_privilege('authenticated', 'public.blast_claim_recipient(uuid, int)', 'EXECUTE')
+                AS authenticated,
+              has_function_privilege('public', 'public.blast_claim_recipient(uuid, int)', 'EXECUTE')
+                AS via_public`
+    );
+    expect(grants.rows[0]).toEqual({ authenticated: false, via_public: false });
+
+    const service = await client.query<{ ok: boolean }>(
+      `SELECT has_function_privilege('service_role', 'public.blast_claim_recipient(uuid, int)', 'EXECUTE') AS ok`
+    );
+    expect(service.rows[0].ok).toBe(true);
+  });
+});
+
 describe('pg_cron wiring', () => {
   it('schedules blast-dispatch every minute and defines the trigger function', async () => {
     await asSuperuser();

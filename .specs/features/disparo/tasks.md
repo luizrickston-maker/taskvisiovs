@@ -207,11 +207,11 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Secret errado → 401; sem campanhas → 200 sem envio
-- [ ] Janela/limite aplicados; sucesso grava `sent` + tentativa; falha grava `failed` + tentativa
-- [ ] IA com fallback grava `ai_fallback`
-- [ ] Último pendente concluído muda a campanha para `completed`
-- [ ] Gate `npm run test` passa
+- [x] Secret errado → 401; sem campanhas → 200 sem envio
+- [x] Janela/limite aplicados; sucesso grava `sent` + tentativa; falha grava `failed` + tentativa
+- [x] IA com fallback grava `ai_fallback`
+- [x] Último pendente concluído muda a campanha para `completed`
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
