@@ -108,3 +108,34 @@ describe('AppSidebar automations entry (MENU-01, MENU-02)', () => {
     expect(screen.getByRole('link', { name: /Meu Painel/ })).toBeInTheDocument();
   });
 });
+
+describe('AppSidebar blast entry (MENU-01, MENU-02)', () => {
+  it('shows the entry for a workspace admin, pointing at /pj/disparo', () => {
+    role.value = 'manager';
+    appMode.value = 'business';
+    workspaceAdmin.value = true;
+    renderSidebar();
+
+    const link = screen.getByRole('link', { name: /Disparo/ });
+    expect(link).toHaveAttribute('href', '/pj/disparo');
+  });
+
+  it('omits the entry for a signed-in user who is not a workspace admin', () => {
+    role.value = 'manager';
+    appMode.value = 'business';
+    workspaceAdmin.value = false;
+    renderSidebar();
+
+    expect(screen.queryByRole('link', { name: /Disparo/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Automações/ })).not.toBeInTheDocument();
+  });
+
+  it('never shows the entry in personal mode, even for an admin', () => {
+    role.value = 'manager';
+    appMode.value = 'personal';
+    workspaceAdmin.value = true;
+    renderSidebar();
+
+    expect(screen.queryByRole('link', { name: /Disparo/ })).not.toBeInTheDocument();
+  });
+});

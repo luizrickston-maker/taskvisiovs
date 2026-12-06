@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Wallet, TrendingUp, FolderKanban, FileText, Pen, Settings, LogOut, Briefcase, Package, Users, Calendar, Brain, ShoppingBag, CalendarDays, Wrench, Shield, ChevronDown, Workflow, Layout, CalendarClock, Sparkles, Zap } from 'lucide-react';
+import { Wallet, TrendingUp, FolderKanban, FileText, Pen, Settings, LogOut, Briefcase, Package, Users, Calendar, Brain, ShoppingBag, CalendarDays, Wrench, Shield, ChevronDown, Workflow, Layout, CalendarClock, Sparkles, Zap, Send } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAppContext } from '@/hooks/useAppContext';
@@ -103,15 +103,19 @@ export function AppSidebar() {
 
   // MENU-01: o item aparece só para admin de workspace; MENU-02: para quem não
   // é, ele não existe. O modo pessoal fica de fora — a rota é /pj/.
+  // Disparo segue a mesma cerca de Automações: é admin quem dispara.
   const workspaceAdmin = useWorkspaceAdmin();
   const businessNavItemsForMode: NavItem[] =
     workspaceAdmin.data === true
       ? (() => {
           const at = businessNavItems.findIndex((item) => item.title === 'Ferramentas');
-          const entry: NavItem = { title: 'Automações', url: '/pj/automacoes', icon: Zap };
+          const entries: NavItem[] = [
+            { title: 'Automações', url: '/pj/automacoes', icon: Zap },
+            { title: 'Disparo', url: '/pj/disparo', icon: Send },
+          ];
           return at === -1
-            ? [...businessNavItems, entry]
-            : [...businessNavItems.slice(0, at), entry, ...businessNavItems.slice(at)];
+            ? [...businessNavItems, ...entries]
+            : [...businessNavItems.slice(0, at), ...entries, ...businessNavItems.slice(at)];
         })()
       : businessNavItems;
 

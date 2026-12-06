@@ -68,6 +68,7 @@ const PortalDashboard = lazy(() => import("@/pages/ClientPortal/PortalDashboard"
 const CollaboratorPortal = lazy(() => import("@/pages/PJ/CollaboratorPortal"));
 const ColaboratorAgendaPage = lazy(() => import("@/pages/colaborador/ColaboratorAgendaPage"));
 const AutomacoesPage = lazy(() => import("@/pages/PJ/AutomacoesPage"));
+const DisparoPage = lazy(() => import("@/pages/PJ/DisparoPage"));
 const FrameioCallbackPage = lazy(() => import("@/pages/Auth/FrameioCallbackPage"));
 const CanvaCallbackPage = lazy(() => import("@/pages/Auth/CanvaCallbackPage"));
 
@@ -302,6 +303,12 @@ export function AppRoutes() {
                 <Route path="/pj/automacoes" element={
                   <SafePage>
                     <AutomacoesPage />
+                  </SafePage>
+                } />
+                {/* Disparo: mesma cerca de Automações (MENU-01) */}
+                <Route path="/pj/disparo" element={
+                  <SafePage>
+                    <DisparoPage />
                   </SafePage>
                 } />
                 <Route path="/pj/agenda" element={

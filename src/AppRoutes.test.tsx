@@ -108,6 +108,33 @@ describe('AppRoutes — /pj/automacoes (MENU-01)', () => {
   });
 });
 
+describe('AppRoutes — /pj/disparo (MENU-01)', () => {
+  it('a rota monta a página de Disparo', async () => {
+    renderAt('/pj/disparo');
+
+    expect(await screen.findByRole('heading', { name: 'Disparo' })).toBeInTheDocument();
+    expect(screen.getByTestId('layout')).toBeInTheDocument();
+  });
+
+  it('fica sob o mesmo ProtectedRoute das outras rotas /pj', async () => {
+    authState.user = null;
+    renderAt('/pj/disparo');
+
+    await waitFor(() =>
+      expect(screen.queryByText('Verificando acesso...')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId('layout')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Disparo' })).not.toBeInTheDocument();
+  });
+
+  it('não-admin vê a recusa de acesso e nenhum controle de disparo (MENU-02)', async () => {
+    renderAt('/pj/disparo');
+
+    expect(await screen.findByText('Sem acesso')).toBeInTheDocument();
+    expect(screen.queryByText('Painel de disparos')).not.toBeInTheDocument();
+  });
+});
+
 describe('AppRoutes — /auth/frameio/callback', () => {
   it('a rota monta a página de callback do Frame.io', async () => {
     renderAt('/auth/frameio/callback');

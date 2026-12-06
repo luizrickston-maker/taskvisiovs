@@ -311,6 +311,8 @@ T8 → T9 → T10 → T11 → T12
 - [x] `AppSidebar.test.tsx` e `AppRoutes.test.tsx` cobrem os dois casos
 - [x] Gate `npm run test` passa
 
+- [x] MobileNav: sem item, como Automações — o menu mobile só leva entradas não-admin
+
 **Tests**: unit
 **Gate**: quick
 
