@@ -233,10 +233,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Não autenticado 401; não admin 403; validação 400 sem gravar
-- [ ] Suário válido cria campanha `running` com fila `pending` + `invalid`
-- [ ] Iniciar sem pendentes → 400 mantendo o status
-- [ ] Gate `npm run test` passa
+- [x] Não autenticado 401; não admin 403; validação 400 sem gravar
+- [x] Suário válido cria campanha `running` com fila `pending` + `invalid`
+- [x] Iniciar sem pendentes → 400 mantendo o status
+- [x] Gate `npm run test` passa
 
 **Tests**: unit
 **Gate**: quick
